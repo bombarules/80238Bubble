@@ -1,28 +1,29 @@
-# Central Park MCA Parks Map
+# Central Park MCA parks app (v2)
 
-A single-page map and list of the Central Park (Denver 80238) MCA parks, with a snow removal page for each park.
+One web page (`index.html`) that also builds into an Android app.
 
-Everything is in one file: `index.html`. There is nothing to install or build.
+## What is inside
+- **Map**: street, 3D buildings and satellite (Mapbox, from the ParkUniverse setup, needs internet) plus the MCA district map drawn in vectors, which works offline. The Mapbox code is stored in `vendor/`, so the page does not depend on a download.
+- **79 places**: the 72 parks plus the 7 pools from ParkUniverse. Pools get their own filter chip and layer toggle, and every tab a park has.
+- **Parks**: search, type and amenity filters, saved parks, near me.
+- **Each park**: details, neighbor happiness rating, report a problem with a photo, snow page.
+- **Staff view** (PIN): assets, work log, money, people counts, snow photos and boundaries, snow route, pin editing, added points (pools, mailbox clusters), admin edits, exports, backup.
+- **Insights**: spending, budget used, happiness, visitors, cost per visit, per household, per-park table, printable report.
 
-## Put it on GitHub Pages (free hosting)
+## Put it on GitHub Pages
+Unzip, then upload everything to the root of your repo (including the hidden `.github` folder). Settings, Pages, deploy from `main` and `/ (root)`.
 
-1. Sign in at github.com and click **New repository**.
-2. Name it (for example `mca-parks-map`), choose **Public**, and click **Create repository**.
-3. On the new repo page click **uploading an existing file** (or **Add file > Upload files**).
-4. Drag in `index.html` (and `README.md` if you like), then click **Commit changes**.
-5. Go to **Settings > Pages**.
-6. Under **Build and deployment**, set **Source** to **Deploy from a branch**, pick branch **main** and folder **/ (root)**, then **Save**.
-7. Wait 1 to 2 minutes and refresh. The site address appears at the top of that page:
-   `https://YOUR-USERNAME.github.io/mca-parks-map/`
+## Android app
+The workflow in `.github/workflows/build-apk.yml` builds the APK on every push to `index.html` or `pins.json`. Download it from the repo's Releases page (tag `latest-apk`).
 
-## Update it later
+## Staff PIN
+Until a PIN is set, every device sees the staff tools. Open Menu, set a PIN, and residents will see only the public view. The PIN is a convenience lock on the screen, not real security.
 
-1. Open the repo, click **Add file > Upload files**.
-2. Drag in the new `index.html` (same file name replaces the old one).
-3. Click **Commit changes**. The site refreshes in a minute or two.
+## Sharing data between phones (Team sync)
+The app uses the same Team sync accounts as ParkUniverse. Open **Menu, Team sync** and sign in with your ParkUniverse email and password. Everything entered (pins, assets, work log, money, people counts, ratings, reports, snow notes, photos, the route) is saved in the `mca_kv` table of the ParkUniverse Supabase project and shows up on every signed-in phone.
+- Admins and editors can add and change data. Viewers can look only. New accounts wait for an admin to approve them in ParkUniverse.
+- Residents using the public view are not signed in, so what they enter stays on their own phone.
+- Work done with no signal waits on the phone and uploads when it is back online.
 
-## Good to know
-
-- The pin-editing pencil and shared pin positions only work inside Claude. On GitHub the map shows the saved positions and the pencil is hidden.
-- Saved parks (the star) are stored in each visitor's own browser.
-- To add established dates, snow removal boundaries or photos, edit the `EST` and `SNOW` lines near the bottom of `index.html`, or ask Claude for a new build.
+## Sample data
+Menu, Sample data, Load sample data fills Insights with made-up numbers. Remove it with the button beside it.
