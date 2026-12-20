@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b2a3f">
-<title>Central Park MCA Parks</title>
+<title>80238Bubble</title>
 <link href="vendor/mapbox-gl.css" rel="stylesheet">
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
 <style>:root{--bg:#e8f6fa;--card:#fff;--ink:#0b2a3f;--mut:#4f6f82;--line:#cfe6ee;--acc:#0891b2;--acc2:#f59e0b;--snow:#2b8fd6;--glass:rgba(255,255,255,.92);--on:#fff;--bad:#dc2626;--ok:#059669;
@@ -225,6 +225,7 @@ window.addEventListener("online",()=>syncNow());
 /* ===== parks ===== */
 const C={large:["Large parks","var(--large)"],sports:["Sports fields","var(--sports)"],water:["Water features","var(--water)"],picnic:["Picnic","var(--picnic)"],small:["Small parks","var(--small)"],dog:["Dog park","var(--dog)"],amph:["Amphitheaters","var(--amph)"],pool:["Pools","var(--poolc)"]};
 const SL=P.map(p=>slug(p[0])),IDX={};SL.forEach((s,i)=>IDX[s]=i);
+const gone=i=>!!get("del:"+SL[i]),activeN=()=>P.reduce((n,p,i)=>n+(gone(i)?0:1),0);
 function pk(i){const o=get("park:"+SL[i],{});return{name:P[i][0],cat:o.cat||P[i][3],am:o.am!=null?o.am:P[i][4],addr:o.addr!=null?o.addr:P[i][5],est:o.est||EST[P[i][0]]||"",acres:o.acres||"",hh:+o.hh||0,budget:+o.budget||0,note:o.note||"",mca:P[i][6],demo:o._demo}}
 const TAGS=[["Playground",/playground|play area|play struct/i],["Pickleball",/pickleball/i],["Dog park",/dog park/i],["Water",/water feature/i],["Picnic / grill",/picnic|grill|pizza|table/i],["Benches",/bench/i],["Sports",/sport|volleyball|basketball/i],["Shade",/pergola|shade|pavilion|trellis|shelter/i],["Trails",/trail|path|open space|greenspace/i],["Garden",/garden/i]];
 const tagsOf=i=>{const q=pk(i);return TAGS.filter(t=>t[1].test(q.am)||(t[0]==="Dog park"&&q.cat==="dog")).map(t=>t[0])};
@@ -348,7 +349,7 @@ const needsStaff=t=>["insights","route"].indexOf(t)>=0;
 function issuesBy(){const m={};list("issue:").forEach(x=>{if(x.st!=="done"){m[x.p]=(m[x.p]||0)+1}});return m}
 function ratingOf(sl){const r=list("rate:").filter(x=>x.p===sl);return{n:r.length,avg:r.length?r.reduce((a,b)=>a+b.s,0)/r.length:0}}
 function lastLog(sl,type){let b=null;list("log:").forEach(x=>{if(x.p===sl&&(!type||x.ty===type)&&(!b||x.at>b.at))b=x});return b}
-function visIdx(i){const q=pk(i),sl=SL[i];
+function visIdx(i){if(gone(i))return false;const q=pk(i),sl=SL[i];
  if(S.cat!=="all"&&q.cat!==S.cat)return false;
  if(S.q){const t=(q.name+" "+q.addr+" "+q.am+" "+C[q.cat][0]).toLowerCase();if(!S.q.toLowerCase().split(/\s+/).every(w=>t.indexOf(w)>=0))return false}
  if(S.tags.size){const t=tagsOf(i);for(const g of S.tags)if(t.indexOf(g)<0)return false}
@@ -368,7 +369,7 @@ function refresh(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;const a=docum
 document.addEventListener("focusout",()=>{if(pending)setTimeout(refresh,250)});
 /* ===== routing (back button works) ===== */
 function route(){const m=(location.hash||"").match(/^#\/p\/([^/]+)(?:\/(\w+))?/);
- if(m&&IDX[m[1]]!=null){S.det=IDX[m[1]];S.dtab=m[2]||"info";S.sel=S.det;renderDetail();$("#detail").hidden=false;MAPX.sel()}
+ if(m&&IDX[m[1]]!=null&&!gone(IDX[m[1]])){S.det=IDX[m[1]];S.dtab=m[2]||"info";S.sel=S.det;renderDetail();$("#detail").hidden=false;MAPX.sel()}
  else{S.det=null;$("#detail").hidden=true}}
 window.addEventListener("hashchange",route);
 const openP=(i,t)=>{location.hash="#/p/"+SL[i]+(t&&t!=="info"?"/"+t:"")};
@@ -390,7 +391,7 @@ function renderList(){
  if(S.user){idx.forEach(i=>{ll(i)});}
  const dist=i=>S.user?miles(S.user,ll(i)):0;
  if(S.sort==="near"&&S.user)idx.sort((a,b)=>dist(a)-dist(b));
- let h='<div class="cnt"><span>'+idx.length+' of '+P.length+' places</span><span class="row"><button class="btn sm" data-act="near">\u{1F4CD} '+(S.sort==="near"?"Sorted nearest":"Near me")+'</button></span></div>';
+ let h='<div class="cnt"><span>'+idx.length+' of '+activeN()+' places</span><span class="row"><button class="btn sm" data-act="near">\u{1F4CD} '+(S.sort==="near"?"Sorted nearest":"Near me")+'</button></span></div>';
  idx.forEach(i=>{const q=pk(i),sl=SL[i],o=S.sel===i,rt=ratingOf(sl),d=S.user?" · "+dist(i).toFixed(1)+" mi":"";
   h+='<div class="it'+(o?" open":"")+'" id="it'+i+'"><button class="hd" data-act="pick" data-i="'+i+'" aria-expanded="'+o+'"><span class="dot" style="--c:'+C[q.cat][1]+'"></span><span><b>'+esc(q.name)+(FAV[q.name]?" ★":"")+'</b><small>'+esc(C[q.cat][0])+d+(o?"":" · "+esc(q.am))+'</small></span>'+
   '<span class="bdg">'+(S.staff&&ib[sl]?'<span class="w">⚠ '+ib[sl]+'</span>':'')+(S.staff&&rt.n?'<span class="r">★ '+rt.avg.toFixed(1)+'</span>':'')+'</span></button>';
@@ -418,7 +419,7 @@ function dInfo(i){const q=pk(i),sl=SL[i],rt=ratingOf(sl),a=encodeURIComponent(q.
  '<div class="am">'+q.am.split(", ").map(x=>"<span>"+esc(x)+"</span>").join("")+'</div>'+(q.note?'<div class="box">'+esc(q.note)+'</div>':'')+
  (S.staff&&ls?'<p class="mut" style="margin:4px 0">Last service: '+esc(ls.ty)+" "+ago(ls.at)+(ls.by?" by "+esc(ls.by):"")+'</p>':'')+
  '<div class="btns"><a class="p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+a+'">Directions</a><a target="_blank" rel="noopener" href="https://earth.google.com/web/search/'+a+'">Earth</a><a target="_blank" rel="noopener" href="https://www.mca80238.com/facilities/'+q.mca+'">MCA page</a><button data-act="fav" data-i="'+i+'" aria-pressed="'+!!FAV[q.name]+'" style="flex:0 0 46px">'+(FAV[q.name]?"★":"☆")+'</button></div>'+
- '<h3>How do you like this park?</h3>'+(rt.n&&S.staff?'<p class="mut" style="margin:0 0 6px">Neighbors rated it '+rt.avg.toFixed(1)+' of 5 ('+rt.n+')</p>':'')+
+ (S.staff?'<div class="btns"><button class="d" data-act="pdel" data-i="'+i+'">Delete this place</button></div>':'')+'<h3>How do you like this park?</h3>'+(rt.n&&S.staff?'<p class="mut" style="margin:0 0 6px">Neighbors rated it '+rt.avg.toFixed(1)+' of 5 ('+rt.n+')</p>':'')+
  '<div class="faces" id="faces">'+FACES.map((f,k)=>'<button data-act="face" data-v="'+(k+1)+'" aria-label="'+(k+1)+' of 5" aria-pressed="false">'+f+'</button>').join("")+'</div>'+
  '<form data-form="rate" class="f"><textarea name="x" placeholder="Anything you want us to know? (optional)"></textarea><button class="btn p">Send rating</button></form>'}
 function dSnow(i){const q=pk(i),sl=SL[i],s=get("snow:"+sl,{}),ph=s.ph||[],lc=lastLog(sl,"Snow cleared");
@@ -454,7 +455,7 @@ function dIssues(i){const sl=SL[i],a=list("issue:").filter(x=>x.p===sl).sort((x,
  '<div class="btns">'+(x.st==="open"?'<button class="btn sm" data-act="ist" data-id="'+x.id+'" data-s="prog">Start</button>':'')+(x.st!=="done"?'<button class="btn p sm" data-act="ist" data-id="'+x.id+'" data-s="done">Resolve</button>':'<button class="btn sm" data-act="ist" data-id="'+x.id+'" data-s="open">Reopen</button>')+'<button class="btn d sm" data-act="idel" data-id="'+x.id+'">Delete</button></div></div>').join(""):'<p class="mut">No reports yet.</p>'):'<p class="fine">Thank you. Reports go to the MCA maintenance team.</p>')}
 
 /* ===== insights (money, people, happiness) ===== */
-function agg(){const yr=S.year,rows=P.map((p,i)=>({i,sl:SL[i],q:pk(i),spend:0,visits:0,rn:0,rs:0,iss:0})),by={};rows.forEach(r=>by[r.sl]=r);
+function agg(){const yr=S.year,rows=P.map((p,i)=>({i,sl:SL[i],q:pk(i),spend:0,visits:0,rn:0,rs:0,iss:0})).filter(r=>!gone(r.i)),by={};rows.forEach(r=>by[r.sl]=r);
  const cat={},mon=Array(12).fill(0),yrs=new Set([new Date().getFullYear()]);
  list("exp:").forEach(x=>{yrs.add(+x.d.slice(0,4));if(+x.d.slice(0,4)!==yr||!by[x.p])return;by[x.p].spend+=x.amt;cat[x.cat]=(cat[x.cat]||0)+x.amt;mon[(+x.d.slice(5,7)||1)-1]+=x.amt});
  list("visit:").forEach(x=>{if(+x.d.slice(0,4)===yr&&by[x.p])by[x.p].visits+=x.n});
@@ -468,7 +469,7 @@ const barsH=(items,fmt,color,max)=>{const mx=max||Math.max.apply(null,items.map(
 function vInsights(){const A=agg(),k=S.ins.k,d=S.ins.dir,empty=!A.spend&&!A.visits&&!A.rn;
  const rows=A.rows.slice().sort((a,b)=>{const x=k==="name"?a.q.name:a[k],y=k==="name"?b.q.name:b[k];return(x>y?1:x<y?-1:0)*d}),sh=S.ins.all?rows:rows.slice(0,15);
  const MN="JFMAMJJASOND".split("");
- const open=list("issue:").filter(x=>x.st!=="done").sort((a,b)=>b.at-a.at).slice(0,8);
+ const open=list("issue:").filter(x=>x.st!=="done"&&IDX[x.p]!=null&&!gone(IDX[x.p])).sort((a,b)=>b.at-a.at).slice(0,8);
  const th=(key,l)=>'<th data-act="insort" data-k="'+key+'">'+l+(k===key?(d<0?" ▾":" ▴"):"")+'</th>';
  return '<div class="row pad"><b class="g">Business snapshot</b><select id="yr" data-act-change="year" aria-label="Year">'+A.yrs.map(y=>'<option'+(y===S.year?" selected":"")+'>'+y+'</option>').join("")+'</select></div>'+
  (empty?'<div class="box" style="margin:0 14px"><b>No numbers yet.</b> Add expenses, visitor counts and neighbor ratings inside each park, or load sample data from the Menu tab to see how this page works.</div>':'')+
@@ -486,7 +487,7 @@ function vInsights(){const A=agg(),k=S.ins.k,d=S.ins.dir,empty=!A.spend&&!A.visi
  sh.map(r=>'<tr data-act="open" data-i="'+r.i+'" style="cursor:pointer"><td>'+esc(r.q.name)+'</td><td>'+money(r.spend)+'</td><td>'+(r.bud?Math.round(r.pct)+"%":"–")+'</td><td>'+(r.rn?r.avg.toFixed(1):"–")+'</td><td>'+r.visits.toLocaleString()+'</td><td>'+(r.iss||"")+'</td></tr>').join("")+'</tbody></table></div>'+
  '<div class="row pad">'+(S.ins.all?"":'<button class="btn sm" data-act="insall">Show all '+P.length+' parks</button>')+'<button class="btn p sm" data-act="print">Print report</button><button class="btn sm" data-act="csv" data-w="parks">Download spreadsheet</button></div>'}
 /* ===== snow route ===== */
-const rget=()=>get("route",[]).filter(s=>IDX[s]!=null);
+const rget=()=>get("route",[]).filter(s=>IDX[s]!=null&&!gone(IDX[s]));
 function vRoute(){const r=rget(),run=S.run;let h='<div class="pad"><h3 style="margin-top:0">❄ Snow route</h3>';
  if(run){const st=run.i<r.length?r[run.i]:null;
   if(!st)h+='<div class="stop"><div class="big">Route complete ✓</div><p>All '+r.length+' stops are done.</p><button class="btn p" data-act="rstop">Finish</button></div>';
@@ -496,7 +497,7 @@ function vRoute(){const r=rget(),run=S.run;let h='<div class="pad"><h3 style="ma
   if(r.length){h+=r.map((s,n)=>'<div class="box row"><b>'+(n+1)+'.</b><span class="g">'+esc(pk(IDX[s]).name)+'</span><button class="btn sm" data-act="rmv" data-n="'+n+'" data-d="-1" aria-label="Move up">▲</button><button class="btn sm" data-act="rmv" data-n="'+n+'" data-d="1" aria-label="Move down">▼</button><button class="btn d sm" data-act="rrm" data-n="'+n+'" aria-label="Remove">✕</button></div>').join("");
    h+='<div class="btns"><button class="btn p" data-act="rstart">Start route</button><button data-act="rauto">Order by nearest</button></div><div class="btns"><button data-act="rmaps">Open in Google Maps</button><button class="d" data-act="rclear">Clear</button></div>'}
   else h+='<p class="mut">No stops yet.</p>';
-  h+='<form data-form="radd" class="f"><label>Add a park<select name="p">'+P.map((p,i)=>'<option value="'+SL[i]+'">'+esc(p[0])+'</option>').join("")+'</select></label><button class="btn">Add stop</button></form><div class="btns"><button data-act="rall">Add every park</button><button data-act="rattn">Add parks with open reports</button></div>'}
+  h+='<form data-form="radd" class="f"><label>Add a park<select name="p">'+P.map((p,i)=>gone(i)?"":'<option value="'+SL[i]+'">'+esc(p[0])+'</option>').join("")+'</select></label><button class="btn">Add stop</button></form><div class="btns"><button data-act="rall">Add every park</button><button data-act="rattn">Add parks with open reports</button></div>'}
  return h+'</div>'}
 /* ===== menu ===== */
 function vMenu(){const pin=get(PINK),n=who();let h='<div class="pad">';
@@ -506,12 +507,13 @@ function vMenu(){const pin=get(PINK),n=who();let h='<div class="pad">';
  h+='<h3>This device</h3><form data-form="who" class="f"><label>Your name (used on reports and the work log)<input name="n" value="'+esc(n)+'"></label><button class="btn">Save name</button></form><div class="btns"><button data-act="theme">Theme: '+(localStorage.getItem("mcatheme")||"auto")+'</button></div>';
  if(S.staff){
   h+='<h3>Map pins</h3><div class="btns"><button data-act="edit" class="'+(S.edit?"p":"")+'">'+(S.edit?"Done editing pins":"Edit pin positions")+'</button><button data-act="pinscopy">Copy pins.json</button></div><p class="fine">Edit mode: drag a pin to move it. Use the + button on the map to add a pool, mailbox cluster or other point.</p>';
-  h+='<h3>Admin</h3><form data-form="adminpick" class="f"><label>Edit park details<select name="p">'+P.map((p,i)=>'<option value="'+i+'">'+esc(p[0])+'</option>').join("")+'</select></label><button class="btn">Edit established date, budget, households...</button></form>';
+  h+='<h3>Admin</h3><form data-form="adminpick" class="f"><label>Edit park details<select name="p">'+P.map((p,i)=>gone(i)?"":'<option value="'+i+'">'+esc(p[0])+'</option>').join("")+'</select></label><button class="btn">Edit details or delete a place</button></form>';
+  const dl=P.map((p,i)=>i).filter(gone);if(dl.length)h+='<h3>Deleted places</h3>'+dl.map(i=>'<div class="box row"><span class="g">'+esc(P[i][0])+'</span><button class="btn sm" data-act="prestore" data-i="'+i+'">Restore</button></div>').join("");
   h+='<h3>Export</h3><div class="btns"><button data-act="csv" data-w="parks">Parks summary</button><button data-act="csv" data-w="assets">Assets</button><button data-act="csv" data-w="log">Work log</button><button data-act="csv" data-w="exp">Expenses</button><button data-act="csv" data-w="visit">Visitors</button><button data-act="csv" data-w="rate">Ratings</button><button data-act="csv" data-w="issue">Reports</button></div><div class="btns"><button class="p" data-act="print">Print or save a PDF report</button></div>';
   h+='<h3>Backup</h3><div class="btns"><button data-act="backup">Download backup</button><label class="btn" style="margin:0">Restore backup<input type="file" accept=".json,application/json" data-file="restore" hidden></label></div><p class="fine">A backup holds everything on this device, including photos.</p>';
   h+='<h3>Team sync</h3><p class="fine" style="margin-top:0">Use your ParkUniverse Team sync account so every phone sees the same data. <b>'+(SY.ses?esc(SY.email)+" \u00b7 "+esc(SY.role||"..."):"")+'</b> <span id="syncst">'+esc(syncLine())+'</span></p>'+(SY.ses?'<div class="btns"><button class="p" data-act="syncnow">Sync now</button><button data-act="signout">Sign out</button></div>':'<form data-form="signin" class="f"><label>Email<input name="email" type="email" autocomplete="username" value="'+esc(SY.email)+'" required></label><label>Password<input name="pw" type="password" autocomplete="current-password" required></label><button class="btn p">Sign in</button></form>');
   h+='<h3>Sample data</h3><p class="fine" style="margin-top:0">Fills Insights with made-up expenses, ratings, visits and reports so you can try the app. Remove it any time.</p><div class="btns"><button data-act="demo">Load sample data</button><button class="d" data-act="undemo">Remove sample data</button></div>'}
- return h+'<h3>About</h3><p class="fine" style="margin-top:0">Central Park MCA parks app. '+P.length+' places (72 parks and 7 pools). Residents can rate parks and report problems. Staff see snow pages, assets, work logs, money and people numbers.</p></div>'}
+ return h+'<h3>About</h3><p class="fine" style="margin-top:0">Central Park MCA parks app. '+activeN()+' places. Residents can rate parks and report problems. Staff see snow pages, assets, work logs, money and people numbers.</p></div>'}
 const SQL_OLD="create table if not exists kv (\n  k text primary key,\n  v jsonb,\n  t bigint not null\n);\ncreate index if not exists kv_t on kv (t);\nalter table kv enable row level security;\ncreate policy \"mca open\" on kv for all using (true) with check (true);";
 /* ===== sample data ===== */
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -596,6 +598,8 @@ const ACT={
  zi(){MAPX.zoom(1)},zo(){MAPX.zoom(-1)},home(){MAPX.fit(500)},mode(){MAPX.next()},
  lay(){S.lay=!S.lay;drawLayers()},
  addpt(){modal('<form data-form="ptnew" class="f"><b>Add a point to the map</b><label>Type<select name="ty"><option value="pool">Pool</option><option value="mail">Mailbox cluster</option><option value="other">Other point</option></select></label><label>Name<input name="name" placeholder="Optional"></label><button class="btn p">Then tap the map to place it</button></form>')},
+ pdel(a){const i=+a.dataset.i;if(!confirm('Delete "'+P[i][0]+'"? It disappears from the map, lists and reports. You can restore it from Menu.'))return;put('del:'+SL[i],{at:Date.now(),by:who()});closeModal();if(S.sel===i)S.sel=-1;if(S.det===i)closeP();toast('Deleted. Restore it from Menu.')},
+ prestore(a){del('del:'+SL[+a.dataset.i]);toast('Restored')},
  ptdel(a){del("pt:"+a.dataset.id);closeModal()}
 };
 function toggleEdit(){if(!S.staff)return;S.edit=!S.edit;$("#ed").setAttribute("aria-pressed",S.edit);$("#addpt").hidden=!S.edit;$("#hint").hidden=!S.edit;$("#app").classList.toggle("edit",S.edit);S.addPt=null;
@@ -618,7 +622,7 @@ const FORM={
  who(f){const o=fd(f);try{localStorage.setItem("mcawho",o.n)}catch(e){}toast("Saved")},
  setpin(f){const o=fd(f);if((o.pin||"").length<4){toast("Use at least 4 digits");return}put(PINK,hash53(o.pin+PIN_SALT));try{sessionStorage.setItem("mcastaff","1")}catch(e){}toast("PIN set");initStaff();refresh()},
  unlock(f){const o=fd(f);if(hash53(o.pin+PIN_SALT)===get(PINK)){try{sessionStorage.setItem("mcastaff","1")}catch(e){}S.staff=true;toast("Staff tools unlocked");refresh()}else toast("That PIN is not right")},
- adminpick(f){const i=+fd(f).p,q=pk(i);modal('<form data-form="admin" data-i="'+i+'" class="f"><b>'+esc(q.name)+'</b><div class="two"><label>Established (year)<input name="est" value="'+esc(q.est)+'"></label><label>Acres<input name="acres" value="'+esc(q.acres)+'"></label></div><div class="two"><label>Households nearby<input name="hh" type="number" min="0" value="'+(q.hh||"")+'"></label><label>Annual budget ($)<input name="budget" type="number" min="0" value="'+(q.budget||"")+'"></label></div><label>Park type<select name="cat">'+Object.keys(C).map(k=>'<option value="'+k+'"'+(k===q.cat?" selected":"")+'>'+C[k][0]+'</option>').join("")+'</select></label><label>Address<input name="addr" value="'+esc(q.addr)+'"></label><label>Amenities (comma separated)<textarea name="am">'+esc(q.am)+'</textarea></label><label>Staff note (shown on the park page)<textarea name="note">'+esc(q.note)+'</textarea></label><div class="btns"><button class="btn p">Save</button><button type="button" data-act="mclose">Cancel</button></div></form>')},
+ adminpick(f){const i=+fd(f).p,q=pk(i);modal('<form data-form="admin" data-i="'+i+'" class="f"><b>'+esc(q.name)+'</b><div class="two"><label>Established (year)<input name="est" value="'+esc(q.est)+'"></label><label>Acres<input name="acres" value="'+esc(q.acres)+'"></label></div><div class="two"><label>Households nearby<input name="hh" type="number" min="0" value="'+(q.hh||"")+'"></label><label>Annual budget ($)<input name="budget" type="number" min="0" value="'+(q.budget||"")+'"></label></div><label>Park type<select name="cat">'+Object.keys(C).map(k=>'<option value="'+k+'"'+(k===q.cat?" selected":"")+'>'+C[k][0]+'</option>').join("")+'</select></label><label>Address<input name="addr" value="'+esc(q.addr)+'"></label><label>Amenities (comma separated)<textarea name="am">'+esc(q.am)+'</textarea></label><label>Staff note (shown on the park page)<textarea name="note">'+esc(q.note)+'</textarea></label><div class="btns"><button class="btn p">Save</button><button type="button" data-act="mclose">Cancel</button></div><button type="button" class="btn d" data-act="pdel" data-i="'+i+'">Delete this place</button></form>')},
  admin(f){const o=fd(f),sl=SL[+f.dataset.i],n=Object.assign({},get("park:"+sl,{}),o);delete n._demo;n.hh=+o.hh||0;n.budget=+o.budget||0;put("park:"+sl,n);closeModal();toast("Saved")},
  signin(f){const o=fd(f);toast("Signing in...");signIn(o.email,o.pw).then(()=>syncNow()).then(()=>{toast(SY.status==="error"?SY.msg:"Signed in as "+SY.role);refresh()}).catch(e=>{toast(String(e.message||e));refresh()})},
  ptnew(f){const o=fd(f);S.addPt={ty:o.ty,name:o.name};closeModal();$("#hint").textContent="Tap the map where the "+PTT[o.ty][0].toLowerCase()+" goes.";$("#hint").hidden=false}

@@ -7,6 +7,8 @@ on:
       - 'index.html'
       - 'pins.json'
       - 'vendor/**'
+      - 'android-res/**'
+      - 'signing/**'
       - 'mca-parks-map-mapbox/**'
       - '.github/workflows/build-apk.yml'
 
@@ -54,7 +56,7 @@ jobs:
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.mca80238.parks",
-            "appName": "MCA Parks",
+            "appName": "80238Bubble",
             "webDir": "www",
             "server": { "hostname": "bombarules.github.io", "androidScheme": "https" }
           }
@@ -64,9 +66,15 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          cp -r android-res/. android/app/src/main/res/
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.CAMERA" />#' $M
           grep -c ACCESS_FINE_LOCATION $M
+
+      - name: Use the same signing key every build
+        run: |
+          mkdir -p ~/.android
+          cp signing/debug.keystore ~/.android/debug.keystore
 
       - name: Build debug APK
         working-directory: android

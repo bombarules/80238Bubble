@@ -1,4 +1,4 @@
-# Central Park MCA parks app (v2)
+# 80238Bubble (Central Park MCA parks app)
 
 One web page (`index.html`) that also builds into an Android app.
 
@@ -27,3 +27,9 @@ The app uses the same Team sync accounts as ParkUniverse. Open **Menu, Team sync
 
 ## Sample data
 Menu, Sample data, Load sample data fills Insights with made-up numbers. Remove it with the button beside it.
+
+## Deleting places
+Staff can delete a place from its Info tab or from Menu, Admin. Deleted places disappear from the map, lists, route and Insights. Menu, Deleted places brings them back.
+
+## App icon and name
+The Android app is called 80238Bubble. Its icon is built from `android-res/` (made from `icon-512.png`). Every build is signed with the key in `signing/`, so a new APK installs over the old one.
