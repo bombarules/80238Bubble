@@ -15,12 +15,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .app{position:fixed;inset:0;overflow:hidden;background:var(--card)}
-.mapwrap{position:absolute;top:0;left:0;right:0;height:44%;background:#ece9e2;touch-action:none}
+.app{--sh:36%}
+.mapwrap{position:absolute;top:0;left:0;right:0;height:calc(100% - var(--sh));background:#ece9e2;touch-action:none}
 #mb,#osvg{position:absolute;inset:0;width:100%;height:100%}
 #osvg{touch-action:none;user-select:none;-webkit-user-select:none}
-.sheet{position:absolute;left:0;right:0;bottom:0;height:56%;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;z-index:4}
-@media(min-width:800px){.mapwrap{right:430px;height:100%}.sheet{left:auto;top:0;width:430px;height:100%;border-radius:0;box-shadow:-6px 0 22px rgba(0,0,0,.2)}}
-.tabs{display:flex;gap:4px;padding:8px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:var(--sh);background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;z-index:4}
+@media(min-width:800px){.grab{display:none!important}.mapwrap{right:430px;height:100%}.sheet{left:auto;top:0;width:430px;height:100%;border-radius:0;box-shadow:-6px 0 22px rgba(0,0,0,.2)}}
+.grab{flex:none;height:20px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;background:var(--card)}.grab i{width:46px;height:5px;border-radius:3px;background:var(--mut);opacity:.45}
+.sheet.snap{transition:height .22s ease}.sheet.snap~*{}
+.tabs{display:flex;gap:4px;padding:0 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
 .tabs button{flex:1 0 auto;border:0;background:none;padding:9px 12px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;font-size:14px;white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
 .pane{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -30,10 +33,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .hint{position:absolute;left:8px;right:60px;top:8px;background:var(--acc);color:var(--on);font-weight:700;border-radius:10px;padding:7px 10px;font-size:13px;z-index:3;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .mapnote{pointer-events:none;position:absolute;left:8px;bottom:8px;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12px;z-index:3;max-width:70%}
 .pad{padding:12px 14px}
-.ctl{padding:10px 12px 6px;position:sticky;top:0;background:var(--card);z-index:2;border-bottom:1px solid var(--line)}
-.ctl input[type=search]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
-.chip{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600}
+.ctl{padding:6px 12px 2px;position:sticky;top:0;background:var(--card);z-index:2;border-bottom:1px solid var(--line)}
+.ctl input[type=search]{width:100%;padding:7px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 3px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600}
 .chip[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .cnt{font-size:13px;color:var(--mut);padding:6px 14px 2px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .it{border-bottom:1px solid var(--line)}
@@ -135,7 +138,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 <div class="mapnote" id="mapnote" hidden></div>
 <div id="layers" hidden style="position:absolute;right:56px;top:8px;z-index:4;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;font-size:14px"></div>
 </div>
-<div class="sheet" id="sheet"><nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav><div class="pane" id="pane"></div></div>
+<div class="sheet" id="sheet"><div class="grab" id="grab" role="separator" aria-label="Drag to resize the panel"><i></i></div><nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav><div class="pane" id="pane"></div></div>
 <div class="detail" id="detail" hidden></div>
 <div class="modal" id="modal" hidden></div>
 </div>
@@ -654,6 +657,16 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
+(function(){const app=$(".app"),sh=$("#sheet"),g=$("#grab");if(!g)return;
+ const F=[.13,.36,.62,.9];let cur=1;try{const s=localStorage.getItem("sheetSnap");const v=s===null?-1:+s;if(v>=0&&v<F.length)cur=v}catch(e){}
+ const H=()=>window.innerHeight;const set=f=>app.style.setProperty("--sh",Math.round(f*100)+"%");
+ const snapTo=i=>{cur=i;sh.classList.add("snap");set(F[i]);try{localStorage.setItem("sheetSnap",i)}catch(e){}setTimeout(()=>sh.classList.remove("snap"),260)};
+ set(F[cur]);window.sheetSnap=snapTo;
+ let y0=0,f0=0,mv=false,id=null;
+ g.addEventListener("pointerdown",e=>{id=e.pointerId;g.setPointerCapture(id);y0=e.clientY;f0=sh.getBoundingClientRect().height/H();mv=false;sh.classList.remove("snap")});
+ g.addEventListener("pointermove",e=>{if(id===null)return;const d=e.clientY-y0;if(Math.abs(d)>4)mv=true;if(!mv)return;set(Math.min(.92,Math.max(.1,f0-d/H())))});
+ const end=e=>{if(id===null)return;id=null;if(!mv){snapTo((cur+1)%F.length);return}const f=sh.getBoundingClientRect().height/H();let b=0;F.forEach((x,i)=>{if(Math.abs(x-f)<Math.abs(F[b]-f))b=i});snapTo(b)};
+ g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end)})();
 (async function(){
  await loadStore();applyTheme();initStaff();
  try{const o=JSON.parse(localStorage.getItem("pins_ll2")||"{}");P.forEach((p,i)=>{if(o[p[0]]&&!get("ll:"+SL[i]))putQ("ll:"+SL[i],o[p[0]])});localStorage.removeItem("pins_ll2")}catch(e){}
