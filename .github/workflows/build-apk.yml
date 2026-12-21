@@ -73,18 +73,18 @@ jobs:
           # Ignore the phone's system font size so text matches the design
           A=$(find android/app/src/main/java -name MainActivity.java)
           cat > $A <<'JAVA'
-package com.mca80238.parks;
+          package com.mca80238.parks;
 
-import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.BridgeActivity;
 
-public class MainActivity extends BridgeActivity {
-    @Override
-    public void onStart() {
-        super.onStart();
-        try { this.bridge.getWebView().getSettings().setTextZoom(100); } catch (Exception e) { }
-    }
-}
-JAVA
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onStart() {
+                  super.onStart();
+                  try { this.bridge.getWebView().getSettings().setTextZoom(100); } catch (Exception e) { }
+              }
+          }
+          JAVA
           cat $A
 
       - name: Use the same signing key every build
