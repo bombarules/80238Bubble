@@ -118,10 +118,13 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 #printarea{display:none}
 @media print{body>.app,.toast,.modal{display:none!important}#printarea{display:block;color:#000;background:#fff;padding:10mm;font:11px/1.35 Arial,sans-serif}
 #printarea table{width:100%;border-collapse:collapse}#printarea th,#printarea td{border:1px solid #999;padding:3px 5px;text-align:left}#printarea h1{font-size:18px}html,body{height:auto}}
+
+.upd{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9;background:var(--acc2);color:#0b2a3f;border-radius:12px;padding:9px 10px 9px 14px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;box-shadow:0 3px 14px rgba(0,0,0,.35)}.upd span{flex:1}.upd a{background:#0b2a3f;color:#fff;border-radius:9px;padding:7px 12px;text-decoration:none;font-size:14px}.upd button{border:0;background:none;font-size:18px;color:#0b2a3f;padding:2px 6px}
 </style>
 <script src="vendor/mapbox-gl.js"></script>
 <script>window.mapboxgl||document.write('<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"><\/script>')</script></head><body>
 <div class="app" id="app">
+<div class="upd" id="upd" hidden><span>New version ready</span><a href="https://github.com/bombarules/80238Bubble/releases/tag/latest-apk" target="_blank" rel="noopener">Download</a><button id="updx" aria-label="Dismiss">&#10005;</button></div>
 <div class="mapwrap" id="mapwrap">
 <div id="mb" role="region" aria-label="Street map of the parks"></div>
 <svg id="osvg" role="img" aria-label="MCA district map of the parks" viewBox="0 0 520 900"></svg>
@@ -657,6 +660,9 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
+const BUILD=3;
+function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function bigSheet(){try{const h=$("#sheet").getBoundingClientRect().height/innerHeight;if(innerWidth<800&&h<.55&&window.sheetSnap)window.sheetSnap(2)}catch(e){}}
 (function(){const app=$(".app"),sh=$("#sheet"),g=$("#grab");if(!g)return;
  const F=[.13,.36,.62,.9];let cur=1;try{const s=localStorage.getItem("sheetSnap");const v=s===null?-1:+s;if(v>=0&&v<F.length)cur=v}catch(e){}
@@ -671,7 +677,7 @@ function bigSheet(){try{const h=$("#sheet").getBoundingClientRect().height/inner
 (async function(){
  await loadStore();applyTheme();initStaff();
  try{const o=JSON.parse(localStorage.getItem("pins_ll2")||"{}");P.forEach((p,i)=>{if(o[p[0]]&&!get("ll:"+SL[i]))putQ("ll:"+SL[i],o[p[0]])});localStorage.removeItem("pins_ll2")}catch(e){}
- MAPX.init();
+ MAPX.init();checkUpdate();
  $("#ed").hidden=!S.staff;
  try{const r=await fetch("pins.json",{cache:"no-store"});if(r.ok)PINS=await r.json()||{}}catch(e){}
  refresh();route();setTimeout(()=>{MAPX.fit(0);geocodeAll()},300);
