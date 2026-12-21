@@ -20,8 +20,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #mb,#osvg{position:absolute;inset:0;width:100%;height:100%}
 #osvg{touch-action:none;user-select:none;-webkit-user-select:none}
 .sheet{position:absolute;left:0;right:0;bottom:0;height:var(--sh);background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;z-index:4}
-@media(min-width:800px){.grab{display:none!important}.mapwrap{right:430px;height:100%}.sheet{left:auto;top:0;width:430px;height:100%;border-radius:0;box-shadow:-6px 0 22px rgba(0,0,0,.2)}}
-.grab{flex:none;height:20px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;background:var(--card)}.grab i{width:46px;height:5px;border-radius:3px;background:var(--mut);opacity:.45}
+@media(min-width:800px){.sbar,.showlist{display:none!important}.app.nosheet .sheet{display:flex}.mapwrap{right:430px;height:100%}.sheet{left:auto;top:0;width:430px;height:100%;border-radius:0;box-shadow:-6px 0 22px rgba(0,0,0,.2)}}
+.sbar{flex:none;display:flex;align-items:center;padding:4px 8px 0;gap:6px}.sbar .grab{flex:1}.sbtn{width:40px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px;font-weight:700;padding:0;flex:none}
+.showlist{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;border:0;border-radius:99px;background:var(--acc);color:var(--on);font-weight:700;font-size:15px;padding:12px 22px;box-shadow:0 3px 14px rgba(0,0,0,.35)}
+.app.nosheet .sheet{display:none}.app.nosheet .mapwrap{height:100%}
+.grab{height:34px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;background:var(--card)}.grab i{width:46px;height:5px;border-radius:3px;background:var(--mut);opacity:.45}
 .sheet.snap{transition:height .22s ease}.sheet.snap~*{}
 .tabs{display:flex;gap:4px;padding:0 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
 .tabs button{flex:1 0 auto;border:0;background:none;padding:9px 12px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;font-size:14px;white-space:nowrap}
@@ -141,7 +144,8 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 <div class="mapnote" id="mapnote" hidden></div>
 <div id="layers" hidden style="position:absolute;right:56px;top:8px;z-index:4;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;font-size:14px"></div>
 </div>
-<div class="sheet" id="sheet"><div class="grab" id="grab" role="separator" aria-label="Drag to resize the panel"><i></i></div><nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav><div class="pane" id="pane"></div></div>
+<button class="showlist" id="showlist" hidden>&#9650; Show list</button>
+<div class="sheet" id="sheet"><div class="sbar"><button class="sbtn" id="sfull" aria-label="Full screen panel">&#x2922;</button><div class="grab" id="grab" role="separator" aria-label="Drag to resize the panel"><i></i></div><button class="sbtn" id="sclose" aria-label="Close panel, full map">&#10005;</button></div><nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav><div class="pane" id="pane"></div></div>
 <div class="detail" id="detail" hidden></div>
 <div class="modal" id="modal" hidden></div>
 </div>
@@ -660,15 +664,16 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=3;
+const BUILD=4;
 function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function bigSheet(){try{const h=$("#sheet").getBoundingClientRect().height/innerHeight;if(innerWidth<800&&h<.55&&window.sheetSnap)window.sheetSnap(2)}catch(e){}}
 (function(){const app=$(".app"),sh=$("#sheet"),g=$("#grab");if(!g)return;
  const F=[.13,.36,.62,.9];let cur=1;try{const s=localStorage.getItem("sheetSnap");const v=s===null?-1:+s;if(v>=0&&v<F.length)cur=v}catch(e){}
- const H=()=>window.innerHeight;const set=f=>app.style.setProperty("--sh",Math.round(f*100)+"%");
- const snapTo=i=>{cur=i;sh.classList.add("snap");set(F[i]);try{localStorage.setItem("sheetSnap",i)}catch(e){}setTimeout(()=>sh.classList.remove("snap"),260)};
+ const H=()=>window.innerHeight;const set=f=>app.style.setProperty("--sh",Math.round(f*100)+"%");const hide=()=>{app.classList.add("nosheet");$("#showlist").hidden=false};const show=()=>{app.classList.remove("nosheet");$("#showlist").hidden=true};
+ const snapTo=i=>{show();cur=i;sh.classList.add("snap");set(F[i]);try{localStorage.setItem("sheetSnap",i)}catch(e){}setTimeout(()=>sh.classList.remove("snap"),260)};
  set(F[cur]);window.sheetSnap=snapTo;
+ $("#sfull").onclick=()=>snapTo(cur===3?1:3);$("#sclose").onclick=hide;$("#showlist").onclick=()=>snapTo(cur>=3||cur===0?1:cur);
  let y0=0,f0=0,mv=false,id=null;
  g.addEventListener("pointerdown",e=>{id=e.pointerId;g.setPointerCapture(id);y0=e.clientY;f0=sh.getBoundingClientRect().height/H();mv=false;sh.classList.remove("snap")});
  g.addEventListener("pointermove",e=>{if(id===null)return;const d=e.clientY-y0;if(Math.abs(d)>4)mv=true;if(!mv)return;set(Math.min(.92,Math.max(.1,f0-d/H())))});
