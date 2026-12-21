@@ -136,6 +136,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .rstops{border:1px solid var(--line);border-radius:10px;overflow:hidden}.rst{display:flex;align-items:center;gap:6px;padding:3px 6px;border-bottom:1px solid var(--line);font-size:14px}.rst:last-child{border-bottom:0}.rst b{width:20px;text-align:right;color:var(--mut);font-size:12.5px}.rst span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rst button{border:0;background:none;color:var(--acc);font-size:13px;padding:5px 7px}.rst .x{color:var(--bad)}
 .rgo{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.rgo .p{flex:1 0 100%}.rgo .sm{flex:1 1 0}
 .lnk{border:0;background:none;color:var(--acc);font-weight:700;text-decoration:underline;padding:0;font-size:13px}
+.rtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0 0 8px}.rtabs.six{grid-template-columns:repeat(3,1fr)}.rtabs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:6px 2px;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.rtabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
 </style>
 <script src="vendor/mapbox-gl.js"></script>
 <script>window.mapboxgl||document.write('<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"><\/script>')</script></head><body>
@@ -514,11 +515,11 @@ function vInsights(){const A=agg(),k=S.ins.k,d=S.ins.dir,empty=!A.spend&&!A.visi
  sh.map(r=>'<tr data-act="open" data-i="'+r.i+'" style="cursor:pointer"><td>'+esc(r.q.name)+'</td><td>'+money(r.spend)+'</td><td>'+(r.bud?Math.round(r.pct)+"%":"–")+'</td><td>'+(r.rn?r.avg.toFixed(1):"–")+'</td><td>'+r.visits.toLocaleString()+'</td><td>'+(r.iss||"")+'</td></tr>').join("")+'</tbody></table></div>'+
  '<div class="row pad">'+(S.ins.all?"":'<button class="btn sm" data-act="insall">Show all '+P.length+' parks</button>')+'<button class="btn p sm" data-act="print">Print report</button><button class="btn sm" data-act="csv" data-w="parks">Download spreadsheet</button></div>'}
 /* ===== routes (snow, mowing, trash, inspection, pool) ===== */
-const RT=[["snow","❄ Snow",["Walks cleared curb to curb","Mailboxes clear","Ice melt down","Paths and ramps clear"],4],
- ["mow","Mowing",["Turf mowed","Edges trimmed","Clippings blown off paths"],20],
- ["trash","Trash pickup",["Bins emptied","Dog bag dispensers filled","Litter picked up"],5],
- ["insp","Inspection",["Playground safe","Benches and tables OK","Lights working","Signs OK","No graffiti"],10],
- ["pool","Pool check",["Chemicals tested","Gates locked","Deck clean","Safety gear in place"],15]];
+const RT=[["snow","❄ Snow",["Walks cleared curb to curb","Mailboxes clear","Ice melt down","Paths and ramps clear"],4,"❄ Snow"],
+ ["mow","Mowing",["Turf mowed","Edges trimmed","Clippings blown off paths"],20,"Mow"],
+ ["trash","Trash pickup",["Bins emptied","Dog bag dispensers filled","Litter picked up"],5,"Trash"],
+ ["insp","Inspection",["Playground safe","Benches and tables OK","Lights working","Signs OK","No graffiti"],10,"Inspect"],
+ ["pool","Pool check",["Chemicals tested","Gates locked","Deck clean","Safety gear in place"],15,"Pool"]];
 const rtD=t=>RT.find(x=>x[0]===t)||RT[0];
 const rcur=()=>S.run?S.run.type:(S.rtype||"snow");
 const rkey=t=>"route:"+(t||rcur());
@@ -542,7 +543,7 @@ function vRoute(){const t=rcur(),D=rtD(t),r=rget(),run=S.run,cf=get("rcfg:"+t,{}
     '<div class="btns" style="margin-top:10px"><button class="btn p" data-act="rdone">Done ✓ Next stop</button><button class="btn" data-act="rskip">Skip</button></div></div><button class="btn d sm" data-act="rstop">Stop route</button>'}
   return h+'</div>'}
  const nr=list("rrun:").filter(x=>x&&x.start).length;
- h+='<div class="chips" style="padding:0 0 6px">'+RT.map(x=>'<button class="chip" data-act="rtype" data-t="'+x[0]+'" aria-pressed="'+(x[0]===t)+'">'+esc(x[1])+'</button>').join("")+'</div>';
+ h+='<div class="rtabs">'+RT.map(x=>'<button data-act="rtype" data-t="'+x[0]+'" aria-pressed="'+(x[0]===t)+'">'+x[4]+'</button>').join("")+'</div>';
  const me=who();if(cf.who&&me&&cf.who===me)h+='<div class="rmine">This route is assigned to you</div>';
  h+='<form data-form="rassign" class="rline"><span>Crew</span><input name="who" list="crewl" value="'+esc(cf.who||"")+'" placeholder="Assign a name"><datalist id="crewl">'+crew().map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><button class="btn sm">Save</button></form>';
  h+='<form data-form="radd" class="rline"><span>Add</span><select name="p" aria-label="Park to add">'+P.map((p,i)=>gone(i)?"":'<option value="'+SL[i]+'">'+esc(p[0])+'</option>').join("")+'</select><button class="btn sm">Add</button></form>';
@@ -554,7 +555,7 @@ function vRoute(){const t=rcur(),D=rtD(t),r=rget(),run=S.run,cf=get("rcfg:"+t,{}
  else h+='<p class="mut" style="margin:8px 0 0">No stops yet. Add parks above.</p>';
  return h+'</div>'}
 function vHist(){const f=S.hf||"all",runs=list("rrun:").filter(x=>x&&x.start&&(f==="all"||x.type===f)).sort((a,b)=>b.start-a.start);
- let h='<h3 style="margin-top:18px">History</h3><div class="chips" style="padding-top:0">'+[["all","All"]].concat(RT.map(x=>[x[0],x[1]])).map(x=>'<button class="chip" data-act="hf" data-t="'+x[0]+'" aria-pressed="'+(x[0]===f)+'">'+esc(x[1])+'</button>').join("")+'</div>';
+ let h='<h3 style="margin-top:18px">History</h3><div class="rtabs six">'+[["all","All"]].concat(RT.map(x=>[x[0],x[4]])).map(x=>'<button data-act="hf" data-t="'+x[0]+'" aria-pressed="'+(x[0]===f)+'">'+x[1]+'</button>').join("")+'</div>';
  if(!runs.length)return h+'<p class="mut">No routes run yet. Each run is saved here with every stop, the checklist and the before and after photos.</p>';
  const last={};runs.forEach(x=>(x.stops||[]).forEach(s=>{if(s.st!=="done")return;const k=s.p+"|"+x.type;if(!last[k]||last[k].at<s.at)last[k]={at:s.at,who:x.who,type:x.type,p:s.p}}));
  const lv=Object.values(last).sort((a,b)=>b.at-a.at);
@@ -732,7 +733,7 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=9;
+const BUILD=10;
 function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=$("#app").classList.contains("nosheet")?0:$("#sheet").getBoundingClientRect().height/innerHeight;if(innerWidth<800&&h<lim&&window.sheetSnap)window.sheetSnap(n)}catch(e){}}
