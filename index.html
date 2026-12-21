@@ -80,9 +80,9 @@ h3{margin:18px 0 8px;font-size:16px}h4{margin:0 0 4px}
 .st-open{color:var(--bad);border-color:var(--bad)}.st-prog{color:var(--acc2);border-color:var(--acc2)}.st-done{color:var(--ok);border-color:var(--ok)}
 .faces{display:flex;gap:6px}.faces button{flex:1;font-size:28px;padding:6px 0;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .faces button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px}
-.kpi{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
-.kpi b{display:block;font-size:22px;line-height:1.15}.kpi span{font-size:12.5px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 14px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:7px 8px;background:var(--bg)}
+.kpi b{display:block;font-size:17px;line-height:1.15}.kpi span{font-size:11.5px;color:var(--mut);line-height:1.2;display:block}
 .kpi.m b{color:var(--acc2)}.kpi.h b{color:var(--ok)}.kpi.p b{color:var(--snow)}
 .bar{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;margin:5px 0;font-size:13px}
 .bar i{display:block;height:14px;border-radius:7px;background:var(--acc)}
@@ -128,6 +128,14 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .ba{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ba .slot{display:grid;gap:4px}.ba img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;cursor:pointer}.ba .e{aspect-ratio:4/3;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut)}
 .shot{aspect-ratio:4/3;border:2px dashed var(--acc);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:24px;color:var(--acc);cursor:pointer;background:var(--card)}.shot span{font-size:13px;font-weight:700}
 .hrun{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+
+.rmine{background:color-mix(in srgb,var(--acc2) 22%,var(--card));border-radius:10px;padding:6px 10px;font-weight:700;font-size:13.5px;margin-bottom:6px}
+.rline{display:flex;gap:6px;align-items:center;margin:0 0 6px}.rline span{width:42px;font-size:13px;font-weight:700;color:var(--mut);flex:none}.rline input,.rline select{flex:1;min-width:0;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.rmini{display:flex;gap:6px;margin:2px 0 6px}.rmini .btn{flex:1 1 0;padding-left:4px;padding-right:4px;white-space:nowrap}
+.rsum{font-size:13.5px;color:var(--mut);margin:4px 0}
+.rstops{border:1px solid var(--line);border-radius:10px;overflow:hidden}.rst{display:flex;align-items:center;gap:6px;padding:3px 6px;border-bottom:1px solid var(--line);font-size:14px}.rst:last-child{border-bottom:0}.rst b{width:20px;text-align:right;color:var(--mut);font-size:12.5px}.rst span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rst button{border:0;background:none;color:var(--acc);font-size:13px;padding:5px 7px}.rst .x{color:var(--bad)}
+.rgo{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.rgo .p{flex:1 0 100%}.rgo .sm{flex:1 1 0}
+.lnk{border:0;background:none;color:var(--acc);font-weight:700;text-decoration:underline;padding:0;font-size:13px}
 </style>
 <script src="vendor/mapbox-gl.js"></script>
 <script>window.mapboxgl||document.write('<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"><\/script>')</script></head><body>
@@ -491,7 +499,7 @@ function vInsights(){const A=agg(),k=S.ins.k,d=S.ins.dir,empty=!A.spend&&!A.visi
  const open=list("issue:").filter(x=>x.st!=="done"&&IDX[x.p]!=null&&!gone(IDX[x.p])).sort((a,b)=>b.at-a.at).slice(0,8);
  const th=(key,l)=>'<th data-act="insort" data-k="'+key+'">'+l+(k===key?(d<0?" ▾":" ▴"):"")+'</th>';
  return '<div class="row pad"><b class="g">Business snapshot</b><select id="yr" data-act-change="year" aria-label="Year">'+A.yrs.map(y=>'<option'+(y===S.year?" selected":"")+'>'+y+'</option>').join("")+'</select></div>'+
- (empty?'<div class="box" style="margin:0 14px"><b>No numbers yet.</b> Add expenses, visitor counts and neighbor ratings inside each park, or load sample data from the Menu tab to see how this page works.</div>':'')+
+ (empty?'<div class="rmine" style="margin:0 14px">No numbers yet. <button class="lnk" data-act="insrc">Where do they come from?</button></div>':'<div style="padding:0 14px"><button class="lnk" data-act="insrc">Where do these numbers come from?</button></div>')+
  '<div class="kpis"><div class="kpi m"><b>'+money(A.spend)+'</b><span>Spent in '+S.year+(A.bud?" of "+money(A.bud)+" budget":"")+'</span></div>'+
  '<div class="kpi h"><b>'+(A.rn?FACES[Math.round(A.avg)-1]+" "+A.avg.toFixed(1)+" / 5":"–")+'</b><span>Neighbor happiness ('+A.rn+' ratings)</span></div>'+
  '<div class="kpi p"><b>'+A.visits.toLocaleString()+'</b><span>Visitors counted</span></div>'+
@@ -533,15 +541,18 @@ function vRoute(){const t=rcur(),D=rtD(t),r=rget(),run=S.run,cf=get("rcfg:"+t,{}
     '<label class="f" style="display:grid;margin-top:8px"><span class="mut" style="font-size:13px;font-weight:700">Note (optional)</span><input id="rnote" value="'+esc(run.note||"")+'" placeholder="Anything to report"></label>'+
     '<div class="btns" style="margin-top:10px"><button class="btn p" data-act="rdone">Done ✓ Next stop</button><button class="btn" data-act="rskip">Skip</button></div></div><button class="btn d sm" data-act="rstop">Stop route</button>'}
   return h+'</div>'}
- h+='<div class="chips" style="padding-top:0">'+RT.map(x=>'<button class="chip" data-act="rtype" data-t="'+x[0]+'" aria-pressed="'+(x[0]===t)+'">'+esc(x[1])+'</button>').join("")+'</div>';
- const me=who();if(cf.who&&me&&cf.who===me)h+='<div class="box" style="border-color:var(--acc2)"><b>This route is assigned to you.</b></div>';
- h+='<form data-form="rassign" class="row" style="margin:6px 0"><label class="g" style="font-size:13px;font-weight:700;color:var(--mut)">Assigned to<input name="who" list="crewl" value="'+esc(cf.who||"")+'" placeholder="Crew member name" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)"></label><datalist id="crewl">'+crew().map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><button class="btn sm" style="align-self:flex-end">Save</button></form>';
- if(r.length){const s=rstats(r);h+='<p class="mut" style="margin:6px 0"><b>'+r.length+' stops</b>'+(r.length>1?' · '+s.mi.toFixed(1)+' mi · about '+hm(s.min):'')+' <span class="fine">(the orange line on the map)</span></p>';
-  h+=r.map((s,n)=>'<div class="box row"><b>'+(n+1)+'.</b><span class="g">'+esc(pk(IDX[s]).name)+'</span><button class="btn sm" data-act="rmv" data-n="'+n+'" data-d="-1" aria-label="Move up">▲</button><button class="btn sm" data-act="rmv" data-n="'+n+'" data-d="1" aria-label="Move down">▼</button><button class="btn d sm" data-act="rrm" data-n="'+n+'" aria-label="Remove">✕</button></div>').join("");
-  h+='<div class="btns"><button class="btn p" data-act="rstart">Start route</button><button class="btn" data-act="rauto">Order by nearest</button></div><div class="btns"><button class="btn" data-act="rmaps">Open in Google Maps</button><button class="btn d" data-act="rclear">Clear</button></div>'}
- else h+='<p class="mut">No stops in the '+esc(D[1].replace("❄ ",""))+' route yet.</p>';
- h+='<form data-form="radd" class="f"><label>Add a park<select name="p">'+P.map((p,i)=>gone(i)?"":'<option value="'+SL[i]+'">'+esc(p[0])+'</option>').join("")+'</select></label><button class="btn">Add stop</button></form><div class="btns"><button class="btn" data-act="rall">Add every park</button><button class="btn" data-act="rattn">Add parks with open reports</button></div>';
- return h+vHist()+'</div>'}
+ const nr=list("rrun:").filter(x=>x&&x.start).length;
+ h+='<div class="chips" style="padding:0 0 6px">'+RT.map(x=>'<button class="chip" data-act="rtype" data-t="'+x[0]+'" aria-pressed="'+(x[0]===t)+'">'+esc(x[1])+'</button>').join("")+'</div>';
+ const me=who();if(cf.who&&me&&cf.who===me)h+='<div class="rmine">This route is assigned to you</div>';
+ h+='<form data-form="rassign" class="rline"><span>Crew</span><input name="who" list="crewl" value="'+esc(cf.who||"")+'" placeholder="Assign a name"><datalist id="crewl">'+crew().map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><button class="btn sm">Save</button></form>';
+ h+='<form data-form="radd" class="rline"><span>Add</span><select name="p" aria-label="Park to add">'+P.map((p,i)=>gone(i)?"":'<option value="'+SL[i]+'">'+esc(p[0])+'</option>').join("")+'</select><button class="btn sm">Add</button></form>';
+ h+='<div class="rmini"><button class="btn sm" data-act="rall">+ Every park</button><button class="btn sm" data-act="rattn">+ Open reports</button><button class="btn sm" data-act="rhist">History'+(nr?' ('+nr+')':'')+'</button></div>';
+ if(r.length){const s=rstats(r);
+  h+='<div class="rsum"><b>'+r.length+' stops</b>'+(r.length>1?' · '+s.mi.toFixed(1)+' mi · ~'+hm(s.min):'')+'</div>';
+  h+='<div class="rstops">'+r.map((s,n)=>'<div class="rst"><b>'+(n+1)+'</b><span>'+esc(pk(IDX[s]).name)+'</span><button data-act="rmv" data-n="'+n+'" data-d="-1" aria-label="Move up">▲</button><button data-act="rmv" data-n="'+n+'" data-d="1" aria-label="Move down">▼</button><button class="x" data-act="rrm" data-n="'+n+'" aria-label="Remove">✕</button></div>').join("")+'</div>';
+  h+='<div class="rgo"><button class="btn p" data-act="rstart">▶ Start</button><button class="btn sm" data-act="rauto">Nearest order</button><button class="btn sm" data-act="rmaps">Google Maps</button><button class="btn d sm" data-act="rclear">Clear</button></div>'}
+ else h+='<p class="mut" style="margin:8px 0 0">No stops yet. Add parks above.</p>';
+ return h+'</div>'}
 function vHist(){const f=S.hf||"all",runs=list("rrun:").filter(x=>x&&x.start&&(f==="all"||x.type===f)).sort((a,b)=>b.start-a.start);
  let h='<h3 style="margin-top:18px">History</h3><div class="chips" style="padding-top:0">'+[["all","All"]].concat(RT.map(x=>[x[0],x[1]])).map(x=>'<button class="chip" data-act="hf" data-t="'+x[0]+'" aria-pressed="'+(x[0]===f)+'">'+esc(x[1])+'</button>').join("")+'</div>';
  if(!runs.length)return h+'<p class="mut">No routes run yet. Each run is saved here with every stop, the checklist and the before and after photos.</p>';
@@ -650,6 +661,8 @@ const ACT={
  rall(){rput(P.map((p,i)=>SL[i]).filter((s,i)=>!gone(i)))},rattn(){const ib=issuesBy(),r=rget();Object.keys(ib).forEach(s=>{if(r.indexOf(s)<0)r.push(s)});rput(r)},
  rauto(){const r=rget();if(r.length<2)return;const go=start=>{const left=r.slice(),out=[];let cur=start||ll(IDX[left[0]]);while(left.length){let b=0,bd=1e9;left.forEach((s,k)=>{const d=miles(cur,ll(IDX[s]));if(d<bd){bd=d;b=k}});const s=left.splice(b,1)[0];out.push(s);cur=ll(IDX[s])}rput(out)};S.user?go(S.user):ACT.locate(null,()=>go(S.user),()=>go(null))},
  rmaps(){const r=rget();if(!r.length)return;const c=r.map(s=>{const l=ll(IDX[s]);return l[1]+","+l[0]}),dest=c.pop(),w=c.slice(0,9).join("|");window.open("https://www.google.com/maps/dir/?api=1&destination="+dest+(w?"&waypoints="+encodeURIComponent(w):""),"_blank")},
+ rhist(){modal('<div style="max-height:70vh;overflow:auto">'+vHist().replace('margin-top:18px','margin-top:0')+'</div><div class="btns"><button class="btn" data-act="mclose">Close</button></div>')},
+ insrc(){modal('<h3 style="margin-top:0">Where the numbers come from</h3><p>Nothing is pulled from outside. Staff enter it inside each park:</p><p><b>Spent</b>: the park\'s Money tab (expenses).<br><b>Visitors</b> and <b>households near parks</b>: the park\'s People tab.<br><b>Neighbor happiness</b>: star ratings people leave on a park.<br><b>Cost per visit</b> and <b>spend per household</b> are worked out from those.</p><p class="mut">Signed in to Team sync, everyone\'s entries add up. Otherwise it counts only this phone. Menu → Load sample data shows an example.</p><div class="btns"><button class="btn" data-act="mclose">Close</button></div>')},
  rtype(a){S.rtype=a.dataset.t;refresh()},hf(a){S.hf=a.dataset.t;refresh()},
  rview(a){modal(vRun(a.dataset.id));hydrate($("#modal"))},
  rstart(){const t=rcur(),r=rget();if(!r.length)return;const cf=get("rcfg:"+t,{}),id=uid();put("rrun:"+id,{id,type:t,who:cf.who||who(),start:Date.now(),total:r.length,stops:[]});S.run={i:0,id,type:t,ck:{},ph:{},note:""};refresh();MAPX.fly(ll(IDX[r[0]]),15)},
@@ -719,7 +732,7 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=8;
+const BUILD=9;
 function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=$("#app").classList.contains("nosheet")?0:$("#sheet").getBoundingClientRect().height/innerHeight;if(innerWidth<800&&h<lim&&window.sheetSnap)window.sheetSnap(n)}catch(e){}}
