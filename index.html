@@ -239,17 +239,48 @@ async function syncNow(){
   let last=SY.last,more=true,n=0;
   while(more){const r=await sbf("mca_kv?select=k,v,t&t=gt."+last+"&order=t.asc&limit=500");if(!r.ok)throw new Error(r.status+" "+(await r.text()).slice(0,120));
    const rows=await r.json();rows.forEach(m=>{const l=R[m.k],t=+m.t;if(!l||t>l.t){R[m.k]={v:m.v,t};dirty.delete(m.k);persist(m.k);n++}last=Math.max(last,t)});more=rows.length===500}
-  SY.last=last;saveSY();SY.status="ok";SY.msg="Synced "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+(canWrite()?"":" (view only)");if(n)refresh();
+  SY.last=last;saveSY();SY.status="ok";SY.msg="Synced "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+(canWrite()?"":" (view only)");if(n)refresh();puLoad();
  }catch(e){SY.status="error";SY.msg=String(e.message||e)}
  syncing=false;if($("#syncst"))$("#syncst").textContent=syncLine()}
 const syncLine=()=>!SY.ses?"Not signed in. Data stays on this device.":SY.status==="syncing"?"Syncing...":SY.status==="ok"?SY.msg:SY.status==="error"?"Sync problem: "+SY.msg:"Signed in as "+SY.email+". Waiting to sync.";
 setInterval(()=>{if(SY.ses&&document.visibilityState==="visible")syncNow()},45000);
-window.addEventListener("online",()=>syncNow());
+window.addEventListener("online",()=>{syncNow();prFlush()});
+
+/* ===== Park Universe link (build 10): resident reports, removed places, storm, check-ins ===== */
+const PUAPP="https://bombarules.github.io/ParkUniverse/";
+let PUH={},PUST=null,PUCI={},puT=0;
+const puURL=i=>PUAPP+"#park="+SL[i];
+async function anonPost(path,body){return fetch(TEAM.url+"/rest/v1/"+path,{method:"POST",headers:{apikey:TEAM.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)})}
+const prQ=()=>{try{return JSON.parse(localStorage.getItem("mcapr")||"[]")}catch(e){return[]}};
+const prSave=q=>{try{localStorage.setItem("mcapr",JSON.stringify(q.slice(-20)))}catch(e){try{localStorage.setItem("mcapr",JSON.stringify(q.slice(-20).map(r=>Object.assign({},r,{photo:null}))))}catch(e2){}}};
+async function prPost(r){const x=SY.ses?await sbf("public_reports",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(r)}).catch(()=>null):null;
+ if(x&&x.ok)return true;const y=await anonPost("public_reports",r);if(y.ok)return true;if(y.status>=400&&y.status<500&&y.status!==401&&y.status!==408&&y.status!==429)return true;return false}
+async function prFlush(){const q=prQ();if(!q.length||!navigator.onLine)return;const left=[];for(const r of q){try{if(!(await prPost(r)))left.push(r)}catch(e){left.push(r)}}prSave(left)}
+/* Every problem report also goes to the Park Universe review list (Reports from residents). Photo and name stay with the crew. */
+function prSend(i,o,ph){const l=ll(i);prSave(prQ().concat([{place:P[i][0],category:o.cat||"Other",message:((o.note||"").trim()||"(no details)").slice(0,2000)+"\n\u2014 sent from 80238Bubble",contact:(o.by||"").trim()||null,photo:ph||null,lat:l&&isFinite(l[1])?+l[1]:null,lng:l&&isFinite(l[0])?+l[0]:null}]));prFlush()}
+async function puJ(path){const r=await sbf(path);if(!r.ok)throw new Error(r.status);return r.json()}
+async function puLoad(force){if(!SY.ses||!canRead()||(!force&&Date.now()-puT<120000))return;puT=Date.now();
+ try{const h={};(await puJ("items?type=eq.parkfix&deleted=is.false&select=id,label,props")).forEach(x=>{if(x.props&&x.props.hidden)h[slug(x.label||"")]=x.id});PUH=h;
+  const runs=(await puJ("items?type=eq.run&deleted=is.false&select=id,label,props,created_at&order=created_at.desc&limit=8")).filter(x=>x.props&&x.props.kind==="storm"&&!x.props.ended);
+  if(runs.length){const r=runs[0],t={};(await puJ("items?type=eq.tick&deleted=is.false&select=park,props&props->>run=eq."+encodeURIComponent(r.id))).forEach(x=>{if(!(x.props&&x.props.usage))t[slug(x.park||"")]=(t[slug(x.park||"")]||0)+1});PUST={id:r.id,label:r.label||"Storm",started:+r.props.started||Date.parse(r.created_at),by:r.props.by||"",t}}else PUST=null;
+  const ci={};(await puJ("items?type=eq.checkin&deleted=is.false&select=id,park,props,created_at&order=created_at.desc&limit=300")).forEach(x=>{const k=slug(x.park||"");if(!ci[k])ci[k]=x});PUCI=ci;
+  refresh();if(S.det!=null&&$("#detail")&&!$("#detail").hidden)renderDetail()}catch(e){}}
+async function puCheck(i,out){if(!canWrite())return toast("Sign in with an editor account to check in");const w=who();if(!w)return toast("Add your name first (Menu)");const sl=SL[i],now=Date.now();
+ try{if(out){const c=PUCI[sl];if(!c)return;const pr=Object.assign({},c.props,{outAt:now});const r=await sbf("items?id=eq."+encodeURIComponent(c.id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({props:pr})});if(!r.ok)throw new Error(r.status);c.props=pr;toast("Checked out")}
+ else{const l=ll(i),id="ci-bb-"+now.toString(36)+Math.random().toString(36).slice(2,6),row={id,layer:"work",type:"checkin",park:P[i][0],label:(w+" at "+P[i][0]).slice(0,80),notes:"",cond:"",lng:l?+(+l[0]).toFixed(6):null,lat:l?+(+l[1]).toFixed(6):null,props:{who:w,inAt:now,outAt:null,note:"",auto:false,source:"80238Bubble"},photo_count:0,deleted:false,created_at:new Date(now).toISOString()};
+  const r=await sbf("items",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(row)});if(!r.ok)throw new Error(r.status);PUCI[sl]={id,park:P[i][0],props:row.props,created_at:row.created_at};toast("Checked in at "+P[i][0])}
+ renderDetail()}catch(e){toast("Could not reach Park Universe ("+(e.message||e)+")")}}
+async function puUnhide(sl){const id=PUH[sl];if(!id||!canWrite())return;try{const j=await puJ("items?id=eq."+encodeURIComponent(id)+"&select=props");const pr=Object.assign({},(j[0]||{}).props||{},{hidden:false});
+ const r=await sbf("items?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({props:pr})});if(r.ok){delete PUH[sl];refresh()}}catch(e){}}
+function puBox(i){if(!S.staff)return"";const sl=SL[i],c=PUCI[sl],open=c&&c.props&&!c.props.outAt&&c.props.who===who();
+ return '<div class="box"><div class="row"><div class="g"><b>Park Universe</b>'+(SY.ses&&canRead()?'<br><span class="mut">Last check-in: '+(c?esc((c.props&&c.props.who)||"")+" "+ago(Date.parse(c.created_at)||c.props.inAt)+(c.props&&!c.props.outAt?" (still here)":""):"none yet")+'</span>':'<br><span class="mut">Sign in (Menu, Team sync) to see check-ins</span>')+'</div>'+
+ '<a class="btn sm" target="_blank" rel="noopener" href="'+puURL(i)+'">Open in Park Universe</a></div>'+(SY.ses&&canWrite()?'<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="'+(open?"puout":"puin")+'" data-i="'+i+'">'+(open?"Check out":"Check in here")+'</button></div>':'')+'</div>'}
+function puStorm(i){if(!S.staff||!PUST)return"";const n=PUST.t[SL[i]]||0;return '<div class="box"><b>\u2744 Park Universe storm: '+esc(PUST.label)+'</b><br><span class="mut">Started '+ago(PUST.started)+(PUST.by?" by "+esc(PUST.by):"")+'. Here: '+(n?n+" item"+(n===1?"":"s")+" checked off":"nothing checked off yet")+'. "Mark cleared now" shows up on the Park Universe storm screen.</span></div>'}
 
 /* ===== parks ===== */
 const C={large:["Large parks","var(--large)"],sports:["Sports fields","var(--sports)"],water:["Water features","var(--water)"],picnic:["Picnic","var(--picnic)"],small:["Small parks","var(--small)"],dog:["Dog park","var(--dog)"],amph:["Amphitheaters","var(--amph)"],pool:["Pools","var(--poolc)"]};
 const SL=P.map(p=>slug(p[0])),IDX={};SL.forEach((s,i)=>IDX[s]=i);
-const gone=i=>!!get("del:"+SL[i]),activeN=()=>P.reduce((n,p,i)=>n+(gone(i)?0:1),0);
+const gone=i=>!!get("del:"+SL[i])||!!PUH[SL[i]],activeN=()=>P.reduce((n,p,i)=>n+(gone(i)?0:1),0);
 function pk(i){const o=get("park:"+SL[i],{});return{name:P[i][0],cat:o.cat||P[i][3],am:o.am!=null?o.am:P[i][4],addr:o.addr!=null?o.addr:P[i][5],est:o.est||EST[P[i][0]]||"",acres:o.acres||"",hh:+o.hh||0,budget:+o.budget||0,note:o.note||"",mca:P[i][6],demo:o._demo}}
 const TAGS=[["Playground",/playground|play area|play struct/i],["Pickleball",/pickleball/i],["Dog park",/dog park/i],["Water",/water feature/i],["Picnic / grill",/picnic|grill|pizza|table/i],["Benches",/bench/i],["Sports",/sport|volleyball|basketball/i],["Shade",/pergola|shade|pavilion|trellis|shelter/i],["Trails",/trail|path|open space|greenspace/i],["Garden",/garden/i]];
 const tagsOf=i=>{const q=pk(i);return TAGS.filter(t=>t[1].test(q.am)||(t[0]==="Dog park"&&q.cat==="dog")).map(t=>t[0])};
@@ -447,12 +478,12 @@ function dInfo(i){const q=pk(i),sl=SL[i],rt=ratingOf(sl),a=encodeURIComponent(q.
  '<div class="am">'+q.am.split(", ").map(x=>"<span>"+esc(x)+"</span>").join("")+'</div>'+(q.note?'<div class="box">'+esc(q.note)+'</div>':'')+
  (S.staff&&ls?'<p class="mut" style="margin:4px 0">Last service: '+esc(ls.ty)+" "+ago(ls.at)+(ls.by?" by "+esc(ls.by):"")+'</p>':'')+
  '<div class="btns"><a class="p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+a+'">Directions</a><a target="_blank" rel="noopener" href="https://earth.google.com/web/search/'+a+'">Earth</a><a target="_blank" rel="noopener" href="https://www.mca80238.com/facilities/'+q.mca+'">MCA page</a><button data-act="fav" data-i="'+i+'" aria-pressed="'+!!FAV[q.name]+'" style="flex:0 0 46px">'+(FAV[q.name]?"★":"☆")+'</button></div>'+
- (S.staff?'<div class="btns"><button class="d" data-act="pdel" data-i="'+i+'">Delete this place</button></div>':'')+'<h3>How do you like this park?</h3>'+(rt.n&&S.staff?'<p class="mut" style="margin:0 0 6px">Neighbors rated it '+rt.avg.toFixed(1)+' of 5 ('+rt.n+')</p>':'')+
+ puBox(i)+(S.staff?'<div class="btns"><button class="d" data-act="pdel" data-i="'+i+'">Delete this place</button></div>':'')+'<h3>How do you like this park?</h3>'+(rt.n&&S.staff?'<p class="mut" style="margin:0 0 6px">Neighbors rated it '+rt.avg.toFixed(1)+' of 5 ('+rt.n+')</p>':'')+
  '<div class="faces" id="faces">'+FACES.map((f,k)=>'<button data-act="face" data-v="'+(k+1)+'" aria-label="'+(k+1)+' of 5" aria-pressed="false">'+f+'</button>').join("")+'</div>'+
  '<form data-form="rate" class="f"><textarea name="x" placeholder="Anything you want us to know? (optional)"></textarea><button class="btn p">Send rating</button></form>'}
-function dSnow(i){const q=pk(i),sl=SL[i],s=get("snow:"+sl,{}),ph=s.ph||[],lc=lastLog(sl,"Snow cleared");
+function dSnow(i){const q=pk(i),sl=SL[i],s=get("snow:"+sl,{}),ph=s.ph||[],lc=lastLog(sl,"Snow cleared");puLoad();
  const dg='<svg viewBox="0 0 320 150" style="width:100%;height:auto" role="img" aria-label="Curb to curb and sidewalk to sidewalk zones"><rect x="0" y="30" width="60" height="70" fill="#8aa" opacity=".3"/><rect x="60" y="30" width="26" height="70" style="fill:var(--line)"/><rect x="86" y="30" width="148" height="70" style="fill:var(--large)" opacity=".3"/><rect x="234" y="30" width="26" height="70" style="fill:var(--line)"/><rect x="260" y="30" width="60" height="70" fill="#8aa" opacity=".3"/><rect x="66" y="52" width="14" height="14" rx="2" style="fill:var(--ink)"/><rect x="58" y="44" width="30" height="30" rx="4" style="fill:none;stroke:var(--snow);stroke-width:2;stroke-dasharray:4 3"/><g style="font-size:9px;fill:var(--ink)" text-anchor="middle"><text x="30" y="68">Street</text><text x="160" y="68">Park zone</text><text x="290" y="68">Street</text><text x="73" y="92" style="font-size:7px">mailbox</text></g><path d="M60 22V16H260V22" style="fill:none;stroke:var(--acc);stroke-width:1.5"/><text x="160" y="11" text-anchor="middle" style="font-size:9px;font-weight:700;fill:var(--acc)">Curb to curb</text><path d="M86 112V118H234V112" style="fill:none;stroke:var(--snow);stroke-width:1.5"/><text x="160" y="132" text-anchor="middle" style="font-size:9px;font-weight:700;fill:var(--snow)">Sidewalk to sidewalk</text></svg>';
- let h=(S.staff?'<div class="box"><div class="row"><div class="g"><b>Last cleared:</b> '+(lc?ago(lc.at)+(lc.by?" by "+esc(lc.by):""):"not logged yet")+'</div><button class="btn s sm" data-act="cleared" data-i="'+i+'">Mark cleared now</button></div></div>':'')+
+ let h=puStorm(i)+(S.staff?'<div class="box"><div class="row"><div class="g"><b>Last cleared:</b> '+(lc?ago(lc.at)+(lc.by?" by "+esc(lc.by):""):"not logged yet")+'</div><button class="btn s sm" data-act="cleared" data-i="'+i+'">Mark cleared now</button></div></div>':'')+
  '<h3>Reference photos</h3><div class="ph">'+(ph.length?ph.map(id=>'<img data-ph="'+id+'" data-act="view" alt="Snow removal reference photo">').join(""):'<div class="e">Photos coming soon</div>')+'</div>'+
  (S.staff?'<div class="row" style="margin-top:8px"><label class="btn sm">Add photo<input type="file" accept="image/*" data-file="snowph" data-i="'+i+'" hidden></label>'+(ph.length?'<button class="btn d sm" data-act="snowphdel" data-i="'+i+'">Remove last photo</button>':'')+'</div>':'')+
  '<h3>Snow removal boundaries</h3>'+dg+'<p class="fine" style="margin-top:2px">Illustration only. The dashed box is the clear area around a mailbox.</p>'+
@@ -638,6 +669,8 @@ const ACT={
  focus(a){const i=+a.dataset.i;S.sel=i;closeP();setTimeout(()=>{refresh();MAPX.fly(ll(i),16);MAPX.sel()},80)},
  dtab(a){S.dtab=a.dataset.t;history.replaceState(null,"","#/p/"+SL[S.det]+(S.dtab==="info"?"":"/"+S.dtab));renderDetail()},
  face(a){S.rv=+a.dataset.v;$$("#faces button").forEach(b=>b.setAttribute("aria-pressed",b===a))},
+ puin(a){puCheck(+a.dataset.i,false)},
+ puout(a){puCheck(+a.dataset.i,true)},
  cleared(a){logNow(SL[+a.dataset.i],"Snow cleared");toast("Logged: snow cleared")},
  snowphdel(a){const sl=SL[+a.dataset.i],s=Object.assign({},get("snow:"+sl,{})),ph=(s.ph||[]).slice(),id=ph.pop();s.ph=ph;put("snow:"+sl,s);if(id)del("photo:"+id)},
  view(a){const id=a.dataset.ph;if(!id)return;modal('<img src="'+esc(get("photo:"+id,""))+'" alt="Photo"><div class="btns"><button data-act="mclose">Close</button></div>')},
@@ -675,7 +708,7 @@ const ACT={
  lay(){S.lay=!S.lay;drawLayers()},
  addpt(){modal('<form data-form="ptnew" class="f"><b>Add a point to the map</b><label>Type<select name="ty"><option value="pool">Pool</option><option value="mail">Mailbox cluster</option><option value="other">Other point</option></select></label><label>Name<input name="name" placeholder="Optional"></label><button class="btn p">Then tap the map to place it</button></form>')},
  pdel(a){const i=+a.dataset.i;if(!confirm('Delete "'+P[i][0]+'"? It disappears from the map, lists and reports. You can restore it from Menu.'))return;put('del:'+SL[i],{at:Date.now(),by:who()});closeModal();if(S.sel===i)S.sel=-1;if(S.det===i)closeP();toast('Deleted. Restore it from Menu.')},
- prestore(a){del('del:'+SL[+a.dataset.i]);toast('Restored')},
+ prestore(a){const sl=SL[+a.dataset.i];if(get('del:'+sl))del('del:'+sl);if(PUH[sl])puUnhide(sl);toast('Restored')},
  ptdel(a){del("pt:"+a.dataset.id);closeModal()}
 };
 function toggleEdit(){if(!S.staff)return;S.edit=!S.edit;$("#ed").setAttribute("aria-pressed",S.edit);$("#addpt").hidden=!S.edit;$("#hint").hidden=!S.edit;$("#app").classList.toggle("edit",S.edit);S.addPt=null;
@@ -692,8 +725,8 @@ const FORM={
  log(f){const o=fd(f);if(o.by)try{localStorage.setItem("mcawho",o.by)}catch(e){}logNow(SL[+f.dataset.i],o.ty,o.note);toast("Added to the log")},
  exp(f){const o=fd(f),id=uid();if(!(+o.amt>=0))return;put("exp:"+id,{id,p:SL[+f.dataset.i],d:o.d||todayS(),cat:o.cat,amt:+o.amt,note:o.note,at:Date.now()})},
  visit(f){const o=fd(f),id=uid();put("visit:"+id,{id,p:SL[+f.dataset.i],d:o.d||todayS(),n:Math.max(0,+o.n||0),note:o.note,at:Date.now()})},
- issue(f){const o=fd(f),id=uid(),ph=[];S.pend.forEach(u=>{const pid=uid();put("photo:"+pid,u);ph.push(pid)});S.pend=[];if(o.by)try{localStorage.setItem("mcawho",o.by)}catch(e){}
-  put("issue:"+id,{id,p:SL[+f.dataset.i],cat:o.cat,note:o.note,by:o.by,st:"open",ph,at:Date.now()});toast("Report sent. Thank you!")},
+ issue(f){const o=fd(f),id=uid(),ph=[],ph0=S.pend[0]||null;S.pend.forEach(u=>{const pid=uid();put("photo:"+pid,u);ph.push(pid)});S.pend=[];if(o.by)try{localStorage.setItem("mcawho",o.by)}catch(e){}
+  put("issue:"+id,{id,p:SL[+f.dataset.i],cat:o.cat,note:o.note,by:o.by,st:"open",ph,at:Date.now()});prSend(+f.dataset.i,o,ph0);toast("Report sent. Thank you!")},
  radd(f){const o=fd(f),r=rget();if(r.indexOf(o.p)<0)r.push(o.p);rput(r)},
  rassign(f){const o=fd(f);put("rcfg:"+rcur(),{who:o.who||""});if(o.who)toast("Assigned to "+o.who)},
  who(f){const o=fd(f);try{localStorage.setItem("mcawho",o.n)}catch(e){}toast("Saved")},
@@ -733,7 +766,7 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=10;
+const BUILD=11;
 function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=$("#app").classList.contains("nosheet")?0:$("#sheet").getBoundingClientRect().height/innerHeight;if(innerWidth<800&&h<lim&&window.sheetSnap)window.sheetSnap(n)}catch(e){}}
@@ -756,6 +789,7 @@ function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=$("#app").classL
  try{const r=await fetch("pins.json",{cache:"no-store"});if(r.ok)PINS=await r.json()||{}}catch(e){}
  refresh();route();if(window.sheetSnap&&innerWidth<800)window.sheetSnap(0);setTimeout(()=>{MAPX.fit(0);geocodeAll()},300);
  if(SY.ses)syncNow();
+ setTimeout(prFlush,3000);
  if("serviceWorker" in navigator&&location.protocol==="https:"){}
 })();
 
