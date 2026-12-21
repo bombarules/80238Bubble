@@ -70,6 +70,22 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.CAMERA" />#' $M
           grep -c ACCESS_FINE_LOCATION $M
+          # Ignore the phone's system font size so text matches the design
+          A=$(find android/app/src/main/java -name MainActivity.java)
+          cat > $A <<'JAVA'
+package com.mca80238.parks;
+
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onStart() {
+        super.onStart();
+        try { this.bridge.getWebView().getSettings().setTextZoom(100); } catch (Exception e) { }
+    }
+}
+JAVA
+          cat $A
 
       - name: Use the same signing key every build
         run: |
