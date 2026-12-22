@@ -260,7 +260,7 @@ async function prFlush(){const q=prQ();if(!q.length||!navigator.onLine)return;co
 function prSend(i,o,ph){const l=ll(i);prSave(prQ().concat([{place:P[i][0],category:o.cat||"Other",message:((o.note||"").trim()||"(no details)").slice(0,2000)+"\n\u2014 sent from 80238Bubble",contact:(o.by||"").trim()||null,photo:ph||null,lat:l&&isFinite(l[1])?+l[1]:null,lng:l&&isFinite(l[0])?+l[0]:null}]));prFlush()}
 async function puJ(path){const r=await sbf(path);if(!r.ok)throw new Error(r.status);return r.json()}
 async function puLoad(force){if(!SY.ses||!canRead()||(!force&&Date.now()-puT<120000))return;puT=Date.now();
- try{const h={};(await puJ("items?type=eq.parkfix&deleted=is.false&select=id,label,props")).forEach(x=>{if(x.props&&x.props.hidden)h[slug(x.label||"")]=x.id});PUH=h;
+ try{const h={};const pl={};(await puJ("items?type=eq.parkfix&deleted=is.false&select=id,label,props,lng,lat,updated_at")).forEach(x=>{const sl=slug(x.label||"");if(x.props&&x.props.hidden)h[sl]=x.id;if(x.lng!=null&&x.lat!=null&&IDX[sl]!=null)pl[sl]={ll:[+x.lng,+x.lat],t:Date.parse(x.updated_at)||0}});PUH=h;PUL=pl;try{localStorage.setItem("pul1",JSON.stringify(pl))}catch(e){}
   const runs=(await puJ("items?type=eq.run&deleted=is.false&select=id,label,props,created_at&order=created_at.desc&limit=8")).filter(x=>x.props&&x.props.kind==="storm"&&!x.props.ended);
   if(runs.length){const r=runs[0],t={};(await puJ("items?type=eq.tick&deleted=is.false&select=park,props&props->>run=eq."+encodeURIComponent(r.id))).forEach(x=>{if(!(x.props&&x.props.usage))t[slug(x.park||"")]=(t[slug(x.park||"")]||0)+1});PUST={id:r.id,label:r.label||"Storm",started:+r.props.started||Date.parse(r.created_at),by:r.props.by||"",t}}else PUST=null;
   const ci={};(await puJ("items?type=eq.checkin&deleted=is.false&select=id,park,props,created_at&order=created_at.desc&limit=300")).forEach(x=>{const k=slug(x.park||"");if(!ci[k])ci[k]=x});PUCI=ci;
@@ -293,7 +293,8 @@ const xyToLL=(x,y)=>[-104.8820+(x-247)/12255,y<570?39.79976-(y-265)/15900:39.760
 const llToXY=c=>[(c[0]+104.8820)*12255+247,c[1]>=39.7806?265+(39.79976-c[1])*15900:762+(39.7601-c[1])*15900];
 let GEO={},PINS={};try{GEO=JSON.parse(localStorage.getItem("geo1")||"{}")}catch(e){}
 const baseLL=i=>{const n=P[i][0];if(P[i][3]==="pool"){const ni=IDX[slug(POOLNEAR[n]||"")],b=ni!=null?baseLL(ni):[-104.8895,39.7735],k=POOLS.findIndex(q=>q[0]===n);return[b[0]+.0014*Math.cos(k*1.7+.6),b[1]+.0010*Math.sin(k*1.7+.6)]}return KML[n]||GEO[n]||xyToLL(P[i][1],P[i][2])};
-function ll(i){const r=get("ll:"+SL[i]);if(r&&isFinite(r[0]))return r;const q=PINS[P[i][0]];if(q&&isFinite(q[0]))return q;return baseLL(i)}
+let PUL={};
+function ll(i){const k=R["ll:"+SL[i]],r=k&&k.v,u=PUL[SL[i]];if(u&&(!r||!isFinite(r[0])||(u.t||0)>=(k.t||0)))return u.ll;const q=PINS[P[i][0]];if(r&&isFinite(r[0])&&!(q&&isFinite(q[0])&&(k.t||0)<(PINS._t||0)))return r;if(q&&isFinite(q[0]))return q;return baseLL(i)}
 
 /* ===== map: Mapbox (online) + MCA district map drawn from vectors (works offline) ===== */
 const TOKEN="pk.eyJ1IjoiYm9tYmFydWxlcyIsImEiOiJjbXZvZzRjdTEwdG1qMnlxNDAxdWdqZ2U2In0.8u-9Ntnu7OCGUEVccIx6Qw";
@@ -741,7 +742,12 @@ const FORM={
 MAPEV.pick=it=>{if(it.kind==="p"){pickPark(it.i,false);return}
  const t=it.pt,ty=PTT[t.ty]||PTT.other;modal('<b>'+esc(t.name||ty[0])+'</b><p class="mut">'+esc(ty[0])+'</p><div class="btns">'+(S.staff?'<button class="d" data-act="ptdel" data-id="'+t.id+'">Delete point</button>':'')+'<button data-act="mclose">Close</button></div>')};
 MAPEV.tap=l=>{if(S.addPt){const id=uid();put("pt:"+id,{id,ty:S.addPt.ty,name:S.addPt.name,ll:l});S.addPt=null;$("#hint").textContent="Edit mode: drag a pin to move it. Use + to add a pool or mailbox point.";toast("Point added")}};
-MAPEV.moved=(it,l)=>{if(!S.staff)return;if(it.kind==="p")put("ll:"+SL[it.i],l);else{const t=Object.assign({},it.pt,{ll:l});put("pt:"+t.id,t)}toast("Pin moved")};
+async function puSavePin(i,l){const n=P[i][0],id="fix-"+n.toLowerCase().replace(/[^a-z0-9]+/g,"-"),lng=+(+l[0]).toFixed(7),lat=+(+l[1]).toFixed(7);
+ try{const j=await puJ("items?id=eq."+encodeURIComponent(id)+"&select=id");let r;
+  if(j.length)r=await sbf("items?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({lng,lat})});
+  else r=await sbf("items",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({id,layer:"places",type:"parkfix",park:n,label:n,lng,lat,props:{},photo_count:0,deleted:false,created_at:new Date().toISOString()})});
+  if(!r.ok)throw new Error(r.status);PUL[SL[i]]={ll:[lng,lat],t:Date.now()};toast("Pin moved. Park Universe updated too.")}catch(e){toast("Pin moved here. Park Universe not updated ("+(e.message||e)+")")}}
+MAPEV.moved=(it,l)=>{if(!S.staff)return;if(it.kind==="p"){delete PUL[SL[it.i]];put("ll:"+SL[it.i],l);if(SY.ses&&canWrite()){puSavePin(it.i,l);return}toast(SY.ses?"Pin moved (view-only account, Park Universe not updated)":"Pin moved. Sign in (Menu, Team sync) to update Park Universe too.");return}const t=Object.assign({},it.pt,{ll:l});put("pt:"+t.id,t);toast("Pin moved")};
 /* ===== wiring ===== */
 document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(a&&ACT[a.dataset.act]){const t=a.tagName==="LABEL";if(!t)ACT[a.dataset.act](a,e)}});
 document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form]");if(!f)return;e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(FORM[f.dataset.form]){FORM[f.dataset.form](f);if(!/^(rate|snow|admin|sync|ptnew|who|adminpick|unlock|setpin)$/.test(f.dataset.form))f.reset();const pv=$("#pv");if(pv)pv.textContent=""}});
@@ -766,7 +772,7 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=11;
+const BUILD=12;
 function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=$("#app").classList.contains("nosheet")?0:$("#sheet").getBoundingClientRect().height/innerHeight;if(innerWidth<800&&h<lim&&window.sheetSnap)window.sheetSnap(n)}catch(e){}}
@@ -782,7 +788,7 @@ function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=$("#app").classL
  const end=e=>{if(id===null)return;id=null;if(!mv){snapTo((cur+1)%F.length);return}const f=sh.getBoundingClientRect().height/H();let b=0;F.forEach((x,i)=>{if(Math.abs(x-f)<Math.abs(F[b]-f))b=i});snapTo(b)};
  g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end)})();
 (async function(){
- await loadStore();applyTheme();initStaff();
+ await loadStore();applyTheme();initStaff();try{PUL=JSON.parse(localStorage.getItem("pul1")||"{}")||{}}catch(e){}
  try{const o=JSON.parse(localStorage.getItem("pins_ll2")||"{}");P.forEach((p,i)=>{if(o[p[0]]&&!get("ll:"+SL[i]))putQ("ll:"+SL[i],o[p[0]])});localStorage.removeItem("pins_ll2")}catch(e){}
  MAPX.init();checkUpdate();
  $("#ed").hidden=!S.staff;
