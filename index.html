@@ -716,7 +716,7 @@ function toggleEdit(){if(!S.staff)return;S.edit=!S.edit;$("#ed").setAttribute("a
  $("#hint").textContent="Edit mode: drag a pin to move it. Use + to add a pool or mailbox point.";redraw();refresh()}
 function drawLayers(){const l=$("#layers");l.hidden=!S.lay;if(!S.lay)return;
  const L=[["parks","Parks"],["issues","Open reports (red ring)"],["pools","Pools"],["mail","Mailbox clusters"],["other","Other points"]];
- l.innerHTML=L.map(x=>'<label><input type="checkbox" data-layer="'+x[0]+'"'+(S.layers[x[0]]?" checked":"")+'> '+x[1]+'</label>').join("")+'<div class="fine" style="margin:4px 0 0">Add pools and mailboxes in edit mode.</div>'}
+ l.innerHTML=L.map(x=>'<label><input type="checkbox" data-layer="'+x[0]+'"'+(S.layers[x[0]]?" checked":"")+'> '+x[1]+'</label>').join("")+'<div class="fine" style="margin:4px 0 0">Add pools and mailboxes in edit mode.</div><div style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px;display:grid;gap:6px"><button class="btn sm" data-act="updchk" style="width:100%">&#x21bb; Check for updates</button><span class="fine" id="updst">You have build '+BUILD+'</span></div>'}
 /* ===== forms ===== */
 const PIN_SALT="mca80238";
 const FORM={
@@ -772,7 +772,7 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=14;
+const BUILD=15;
 function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function sheetPx(){try{if(innerWidth>=800||$("#app").classList.contains("nosheet"))return 0;const r=$("#sheet").getBoundingClientRect();return Math.max(0,innerHeight-r.top)}catch(e){return 0}}
@@ -802,6 +802,10 @@ function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=sheetPx()/innerH
 (async function(){
  await loadStore();applyTheme();initStaff();S.cat="all";try{PUL=JSON.parse(localStorage.getItem("pul1")||"{}")||{}}catch(e){}
  try{const o=JSON.parse(localStorage.getItem("pins_ll2")||"{}");P.forEach((p,i)=>{if(o[p[0]]&&!get("ll:"+SL[i]))putQ("ll:"+SL[i],o[p[0]])});localStorage.removeItem("pins_ll2")}catch(e){}
+ ACT.updchk=()=>{const st=$("#updst");if(!navigator.onLine){st.textContent="Offline. Connect to check.";return}st.textContent="Checking...";
+  fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v){st.textContent="Could not check. Try again.";return}
+   if(v.build>BUILD){st.innerHTML='Build '+v.build+' is ready (you have '+BUILD+'). <a href="https://github.com/bombarules/80238Bubble/releases/tag/latest-apk" target="_blank" rel="noopener"><b>Download</b></a>';const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}
+   else st.textContent="You're up to date (build "+BUILD+")."}).catch(()=>{st.textContent="Could not check. Try again."})};
  MAPX.init();checkUpdate();
  $("#ed").hidden=!S.staff;
  try{const r=await fetch("pins.json",{cache:"no-store"});if(r.ok)PINS=await r.json()||{}}catch(e){}
