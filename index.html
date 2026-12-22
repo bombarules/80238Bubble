@@ -16,16 +16,16 @@ button{cursor:pointer;touch-action:manipulation}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .app{position:fixed;inset:0;overflow:hidden;background:var(--card)}
 .app{--sh:36%}
-.mapwrap{position:absolute;top:0;left:0;right:0;height:calc(100% - var(--sh));background:#ece9e2;touch-action:none}
+.mapwrap{position:absolute;top:0;left:0;right:0;height:100%;background:#ece9e2;touch-action:none}
 #mb,#osvg{position:absolute;inset:0;width:100%;height:100%}
 #osvg{touch-action:none;user-select:none;-webkit-user-select:none}
-.sheet{position:absolute;left:0;right:0;bottom:0;height:var(--sh);background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;z-index:4}
-@media(min-width:800px){.sbar,.showlist{display:none!important}.app.nosheet .sheet{display:flex}.mapwrap{right:430px;height:100%}.sheet{left:auto;top:0;width:430px;height:100%;border-radius:0;box-shadow:-6px 0 22px rgba(0,0,0,.2)}}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:92%;transform:translate3d(0,var(--ty,60%),0);will-change:transform;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;z-index:4}
+@media(min-width:800px){.sbar,.showlist{display:none!important}.sheet{transform:none!important}.app.nosheet .sheet{transform:none!important}.mapwrap{right:430px;height:100%}.sheet{left:auto;top:0;width:430px;height:100%;border-radius:0;box-shadow:-6px 0 22px rgba(0,0,0,.2)}}
 .sbar{flex:none;display:flex;align-items:center;padding:4px 8px 0;gap:6px}.sbar .grab{flex:1}.sbtn{width:40px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px;font-weight:700;padding:0;flex:none}
 .showlist{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;border:0;border-radius:99px;background:var(--acc);color:var(--on);font-weight:700;font-size:15px;padding:12px 22px;box-shadow:0 3px 14px rgba(0,0,0,.35)}
-.app.nosheet .sheet{display:none}.app.nosheet .mapwrap{height:100%}
-.grab{height:34px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;background:var(--card)}.grab i{width:46px;height:5px;border-radius:3px;background:var(--mut);opacity:.45}
-.sheet.snap{transition:height .22s ease}.sheet.snap~*{}
+.app.nosheet .sheet{transform:translate3d(0,100%,0)!important;transition:transform .25s ease}
+.sbar{touch-action:none;cursor:grab}.grab{height:40px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;background:var(--card)}.grab i{width:46px;height:5px;border-radius:3px;background:var(--mut);opacity:.45}
+.sheet.snap{transition:transform .3s cubic-bezier(.2,.85,.25,1)}.sheet.snap~*{}
 .tabs{display:flex;gap:4px;padding:0 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
 .tabs button{flex:1 0 auto;border:0;background:none;padding:9px 12px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;font-size:14px;white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
@@ -327,8 +327,8 @@ const MB={map:null,mk:[],els:{},ready:false,user:null,
    const m=new mapboxgl.Marker({element:el,draggable:!!S.edit}).setLngLat(it.ll).addTo(this.map);
    m.on("dragend",()=>{const c=m.getLngLat();MAPEV.moved(it,[+c.lng.toFixed(6),+c.lat.toFixed(6)])});this.mk.push(m)});this.zc()},
  sel(){for(const id in this.els)this.els[id].classList.toggle("sel",id==="p"+S.sel)},
- fly(l,z){if(this.map)this.map.flyTo({center:l,zoom:Math.max(this.map.getZoom(),z||16),duration:600})},
- fit(d){if(!this.map||!ITEMS.length)return;const b=new mapboxgl.LngLatBounds();ITEMS.forEach(it=>b.extend(it.ll));this.map.fitBounds(b,{padding:30,duration:d==null?500:d,maxZoom:16})},
+ fly(l,z){if(this.map)this.map.flyTo({center:l,zoom:Math.max(this.map.getZoom(),z||16),duration:600,padding:{top:0,left:0,right:0,bottom:sheetPx()}})},
+ fit(d){if(!this.map||!ITEMS.length)return;const b=new mapboxgl.LngLatBounds();ITEMS.forEach(it=>b.extend(it.ll));this.map.fitBounds(b,{padding:{top:30,left:30,right:60,bottom:30+sheetPx()},duration:d==null?500:d,maxZoom:16})},
  zoom(k){if(this.map)k>0?this.map.zoomIn():this.map.zoomOut()},
  style(m){if(!this.map)return;this.map.setStyle(m==="sat"?SAT:m==="3d"?STD:STR);this.map.easeTo({pitch:m==="3d"?58:0,duration:700})},
  me(l){if(!this.map)return;if(this.user)this.user.remove();const e=document.createElement("div");e.className="me";this.user=new mapboxgl.Marker({element:e}).setLngLat(l).addTo(this.map)}};
@@ -378,7 +378,7 @@ const SV={svg:null,gp:null,vb:{x:0,y:60,w:520,h:900},els:{},ptr:{},me:null,
   if(p.drag){const l=xyToLL(p.drag.x,p.drag.y);MAPEV.moved(p.g._it,[+l[0].toFixed(6),+l[1].toFixed(6)]);return}
   if(!p.moved&&e.type==="pointerup"){if(p.g)MAPEV.pick(p.g._it);else{const q=this.pt(e),l=xyToLL(q.x,q.y);MAPEV.tap([+l[0].toFixed(6),+l[1].toFixed(6)])}}},
  zoomAt(f,p){const v=this.vb,nw=Math.max(60,Math.min(1100,v.w/f)),r=nw/v.w;v.x=p.x-(p.x-v.x)*r;v.y=p.y-(p.y-v.y)*r;v.w=nw;v.h*=r;this.apply()},
- fly(l,z){const xy=llToXY(l),s=this.svg,asp=(s.clientHeight||1)/(s.clientWidth||1),w=Math.min(this.vb.w,z>=16?150:260);this.vb={w,h:w*asp,x:xy[0]-w/2,y:xy[1]-w*asp/2};this.apply()},
+ fly(l,z){const xy=llToXY(l),s=this.svg,asp=(s.clientHeight||1)/(s.clientWidth||1),w=Math.min(this.vb.w,z>=16?150:260);this.vb={w,h:w*asp,x:xy[0]-w/2,y:xy[1]-w*asp/2+(sheetPx()/2)*(w*asp/(s.clientHeight||1))};this.apply()},
  fit(){if(!ITEMS.length)return;const s=this.svg,asp=(s.clientHeight||1)/(s.clientWidth||1);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   ITEMS.forEach(it=>{const q=llToXY(it.ll);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
   let w=(x1-x0)+60,h=(y1-y0)+60;if(h/w>asp)w=h/asp;else h=w*asp;this.vb={w,h,x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2};this.apply()},
@@ -772,21 +772,33 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=12;
+const BUILD=13;
 function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
-function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=$("#app").classList.contains("nosheet")?0:$("#sheet").getBoundingClientRect().height/innerHeight;if(innerWidth<800&&h<lim&&window.sheetSnap)window.sheetSnap(n)}catch(e){}}
-(function(){const app=$(".app"),sh=$("#sheet"),g=$("#grab");if(!g)return;
- const F=[.13,.36,.62,.9];let cur=0;const fit=()=>{const a=$(".sbar"),t=$("#tabs");if(a&&t)F[0]=Math.min(.3,(Math.max(a.offsetHeight,38)+Math.max(t.offsetHeight,42)+4)/innerHeight)};fit();addEventListener("resize",()=>{fit();if(cur===0)set(F[0])});
- const H=()=>window.innerHeight;const set=f=>app.style.setProperty("--sh",(f*100).toFixed(2)+"%");const hide=()=>{app.classList.add("nosheet");$("#showlist").hidden=false};const show=()=>{app.classList.remove("nosheet");$("#showlist").hidden=true};
- const snapTo=i=>{show();cur=i;if(i===0)fit();sh.classList.add("snap");set(F[i]);try{localStorage.setItem("sheetSnap",i)}catch(e){}setTimeout(()=>sh.classList.remove("snap"),260)};
- set(F[cur]);window.sheetSnap=snapTo;
- $("#sfull").onclick=()=>snapTo(cur===3?1:3);$("#sclose").onclick=hide;$("#showlist").onclick=()=>snapTo(cur>=3||cur===0?1:cur);
- let y0=0,f0=0,mv=false,id=null;
- g.addEventListener("pointerdown",e=>{id=e.pointerId;g.setPointerCapture(id);y0=e.clientY;f0=sh.getBoundingClientRect().height/H();mv=false;sh.classList.remove("snap")});
- g.addEventListener("pointermove",e=>{if(id===null)return;const d=e.clientY-y0;if(Math.abs(d)>4)mv=true;if(!mv)return;set(Math.min(.92,Math.max(.1,f0-d/H())))});
- const end=e=>{if(id===null)return;id=null;if(!mv){snapTo((cur+1)%F.length);return}const f=sh.getBoundingClientRect().height/H();let b=0;F.forEach((x,i)=>{if(Math.abs(x-f)<Math.abs(F[b]-f))b=i});snapTo(b)};
- g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end)})();
+function sheetPx(){try{if(innerWidth>=800||$("#app").classList.contains("nosheet"))return 0;const r=$("#sheet").getBoundingClientRect();return Math.max(0,innerHeight-r.top)}catch(e){return 0}}
+function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=sheetPx()/innerHeight;if(innerWidth<800&&h<lim&&window.sheetSnap)window.sheetSnap(n)}catch(e){}}
+(function(){const app=$(".app"),sh=$("#sheet"),bar=$(".sbar"),pane=$("#pane");if(!bar)return;
+ const MAX=.92,F=[.13,.36,.62,.9];let cur=0,vis=F[0];
+ const H=()=>window.innerHeight;
+ const fit=()=>{const t=$("#tabs");F[0]=Math.min(.3,(Math.max(bar.offsetHeight,44)+Math.max(t?t.offsetHeight:0,42)+4)/H())};
+ const set=f=>{vis=f;sh.style.setProperty("--ty",Math.round((MAX-f)*H())+"px")};
+ const pad=()=>{if(pane)pane.style.paddingBottom=Math.round((MAX-vis)*H()+16)+"px"};
+ const hide=()=>{app.classList.add("nosheet");$("#showlist").hidden=false};
+ const show=()=>{app.classList.remove("nosheet");$("#showlist").hidden=true};
+ const snapTo=i=>{show();cur=i;if(i===0)fit();sh.classList.add("snap");set(F[i]);pad();clearTimeout(snapTo.t);snapTo.t=setTimeout(()=>sh.classList.remove("snap"),320)};
+ fit();set(F[cur]);pad();window.sheetSnap=snapTo;
+ addEventListener("resize",()=>{fit();set(F[cur]);pad()});
+ $("#sfull").onclick=e=>{e.stopPropagation();snapTo(cur===3?1:3)};$("#sclose").onclick=e=>{e.stopPropagation();hide()};$("#showlist").onclick=()=>snapTo(cur>=3||cur===0?1:cur);
+ let y0=0,f0=0,mv=false,id=null,last=[];
+ bar.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;id=e.pointerId;try{bar.setPointerCapture(id)}catch(x){}y0=e.clientY;f0=vis;mv=false;last=[[e.clientY,e.timeStamp]];sh.classList.remove("snap")});
+ bar.addEventListener("pointermove",e=>{if(id===null)return;const d=e.clientY-y0;if(Math.abs(d)>5)mv=true;if(!mv)return;last.push([e.clientY,e.timeStamp]);if(last.length>5)last.shift();set(Math.min(MAX,Math.max(.08,f0-d/H())))});
+ const end=e=>{if(id===null)return;id=null;if(!mv){snapTo(cur===0?2:0);return}
+  const a=last[0],b=last[last.length-1],v=(b&&a&&b[1]>a[1])?(b[0]-a[0])/(b[1]-a[1]):0;
+  if(v>0.6&&vis<F[0]+.04){hide();return}
+  let i;if(Math.abs(v)>0.45){i=v<0?F.findIndex(x=>x>vis+.01):[...F.keys()].reverse().find(k=>F[k]<vis-.01);if(i==null||i<0)i=v<0?F.length-1:0}
+  else{i=0;F.forEach((x,k)=>{if(Math.abs(x-vis)<Math.abs(F[i]-vis))i=k})}
+  snapTo(i)};
+ bar.addEventListener("pointerup",end);bar.addEventListener("pointercancel",end)})();
 (async function(){
  await loadStore();applyTheme();initStaff();try{PUL=JSON.parse(localStorage.getItem("pul1")||"{}")||{}}catch(e){}
  try{const o=JSON.parse(localStorage.getItem("pins_ll2")||"{}");P.forEach((p,i)=>{if(o[p[0]]&&!get("ll:"+SL[i]))putQ("ll:"+SL[i],o[p[0]])});localStorage.removeItem("pins_ll2")}catch(e){}
