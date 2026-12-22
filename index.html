@@ -772,8 +772,11 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=15;
-function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
+const BUILD=16;
+/* The app is served under bombarules.github.io inside the APK, so that address answers from the phone itself. Ask GitHub directly. */
+function getVer(){const t=Date.now(),j=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(r.status));
+ return j("https://raw.githubusercontent.com/bombarules/80238Bubble/main/version.json?t="+t).catch(()=>j("https://api.github.com/repos/bombarules/80238Bubble/contents/version.json?ref=main").then(x=>JSON.parse(atob(x.content.replace(/\s/g,""))))).catch(()=>null)}
+function checkUpdate(){if(!navigator.onLine||!window.fetch)return;getVer().then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function sheetPx(){try{if(innerWidth>=800||$("#app").classList.contains("nosheet"))return 0;const r=$("#sheet").getBoundingClientRect();return Math.max(0,innerHeight-r.top)}catch(e){return 0}}
 function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=sheetPx()/innerHeight;if(innerWidth<800&&h<lim&&window.sheetSnap)window.sheetSnap(n)}catch(e){}}
@@ -803,7 +806,7 @@ function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=sheetPx()/innerH
  await loadStore();applyTheme();initStaff();S.cat="all";try{PUL=JSON.parse(localStorage.getItem("pul1")||"{}")||{}}catch(e){}
  try{const o=JSON.parse(localStorage.getItem("pins_ll2")||"{}");P.forEach((p,i)=>{if(o[p[0]]&&!get("ll:"+SL[i]))putQ("ll:"+SL[i],o[p[0]])});localStorage.removeItem("pins_ll2")}catch(e){}
  ACT.updchk=()=>{const st=$("#updst");if(!navigator.onLine){st.textContent="Offline. Connect to check.";return}st.textContent="Checking...";
-  fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v){st.textContent="Could not check. Try again.";return}
+  getVer().then(v=>{if(!v){st.textContent="Could not check. Try again.";return}
    if(v.build>BUILD){st.innerHTML='Build '+v.build+' is ready (you have '+BUILD+'). <a href="https://github.com/bombarules/80238Bubble/releases/tag/latest-apk" target="_blank" rel="noopener"><b>Download</b></a>';const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}
    else st.textContent="You're up to date (build "+BUILD+")."}).catch(()=>{st.textContent="Could not check. Try again."})};
  MAPX.init();checkUpdate();
