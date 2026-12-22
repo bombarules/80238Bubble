@@ -438,7 +438,7 @@ const closeP=()=>{if(history.length>1&&/#\/p\//.test(location.hash))history.back
 function tabsDef(){const a=[["parks","Parks"]];if(S.staff)a.push(["insights","Insights"],["route","Route"]);a.push(["menu",S.staff?"Menu":"More"]);return a}
 function renderTabs(){if(needsStaff(S.tab)&&!S.staff)S.tab="parks";$("#tabs").innerHTML=tabsDef().map(t=>'<button role="tab" data-act="tab" data-t="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[1]+'</button>').join("")}
 function renderPane(){const p=$("#pane");
- if(S.tab==="parks"){if(p.dataset.tab!=="parks"){p.dataset.tab="parks";p.innerHTML='<div class="ctl"><input id="q" type="search" placeholder="Search parks, addresses, amenities" aria-label="Search parks" value="'+esc(S.q)+'"><div class="chips" id="chips"></div></div><div id="plist"></div>'}renderChips();renderList()}
+ if(S.tab==="parks"){if(p.dataset.tab!=="parks"){p.dataset.tab="parks";p.innerHTML='<div class="ctl"><input id="q" type="search" placeholder="Search parks, addresses, amenities" aria-label="Search parks" value="'+esc(S.q)+'"><div class="chips" id="chips" hidden></div></div><div id="plist"></div>'}renderChips();renderList()}
  else{p.dataset.tab=S.tab;const st=p.scrollTop;p.innerHTML=S.tab==="insights"?vInsights():S.tab==="route"?vRoute():vMenu();hydrate(p);p.scrollTop=p._t===S.tab?st:0;p._t=S.tab}}
 function renderChips(){const ib=issuesBy(),n=Object.keys(ib).length;let h='<button class="chip" data-act="cat" data-c="all" aria-pressed="'+(S.cat==="all")+'">All</button>';
  for(const k in C)h+='<button class="chip" data-act="cat" data-c="'+k+'" aria-pressed="'+(S.cat===k)+'">'+C[k][0]+'</button>';
@@ -772,7 +772,7 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=13;
+const BUILD=14;
 function checkUpdate(){if(!navigator.onLine||!window.fetch)return;fetch("https://bombarules.github.io/80238Bubble/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function sheetPx(){try{if(innerWidth>=800||$("#app").classList.contains("nosheet"))return 0;const r=$("#sheet").getBoundingClientRect();return Math.max(0,innerHeight-r.top)}catch(e){return 0}}
@@ -800,7 +800,7 @@ function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=sheetPx()/innerH
   snapTo(i)};
  bar.addEventListener("pointerup",end);bar.addEventListener("pointercancel",end)})();
 (async function(){
- await loadStore();applyTheme();initStaff();try{PUL=JSON.parse(localStorage.getItem("pul1")||"{}")||{}}catch(e){}
+ await loadStore();applyTheme();initStaff();S.cat="all";try{PUL=JSON.parse(localStorage.getItem("pul1")||"{}")||{}}catch(e){}
  try{const o=JSON.parse(localStorage.getItem("pins_ll2")||"{}");P.forEach((p,i)=>{if(o[p[0]]&&!get("ll:"+SL[i]))putQ("ll:"+SL[i],o[p[0]])});localStorage.removeItem("pins_ll2")}catch(e){}
  MAPX.init();checkUpdate();
  $("#ed").hidden=!S.staff;
