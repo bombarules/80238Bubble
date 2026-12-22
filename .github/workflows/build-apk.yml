@@ -96,6 +96,9 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
+          N=$(grep -o '[0-9]*' ../version.json)
+          sed -i "s/versionCode [0-9]*/versionCode $N/; s/versionName \"[^\"]*\"/versionName \"$N\"/" app/build.gradle
+          grep version app/build.gradle
           ./gradlew assembleDebug
 
       - uses: actions/upload-artifact@v4
@@ -108,4 +111,17 @@ jobs:
         with:
           tag_name: latest-apk
           name: Latest APK
+          make_latest: false
           files: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish numbered release (what the in-app Update button downloads)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(grep -o '[0-9]*' version.json)
+          cp android/app/build/outputs/apk/debug/app-debug.apk 80238Bubble.apk
+          if gh release view "b$N" >/dev/null 2>&1; then
+            gh release upload "b$N" 80238Bubble.apk --clobber
+          else
+            gh release create "b$N" 80238Bubble.apk --target "$GITHUB_SHA" --latest --title "80238Bubble build $N" --notes "Download 80238Bubble.apk on the phone, open it, tap Install. It installs over the old one and keeps your data."
+          fi

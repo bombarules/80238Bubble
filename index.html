@@ -122,7 +122,8 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 @media print{body>.app,.toast,.modal{display:none!important}#printarea{display:block;color:#000;background:#fff;padding:10mm;font:11px/1.35 Arial,sans-serif}
 #printarea table{width:100%;border-collapse:collapse}#printarea th,#printarea td{border:1px solid #999;padding:3px 5px;text-align:left}#printarea h1{font-size:18px}html,body{height:auto}}
 
-.upd{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9;background:var(--acc2);color:#0b2a3f;border-radius:12px;padding:9px 10px 9px 14px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;box-shadow:0 3px 14px rgba(0,0,0,.35)}.upd span{flex:1}.upd a{background:#0b2a3f;color:#fff;border-radius:9px;padding:7px 12px;text-decoration:none;font-size:14px}.upd button{border:0;background:none;font-size:18px;color:#0b2a3f;padding:2px 6px}
+.upd{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9;background:var(--acc2);color:#0b2a3f;border-radius:12px;padding:9px 10px 9px 14px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;box-shadow:0 3px 14px rgba(0,0,0,.35)}.upd span{flex:1}.upd a{background:#0b2a3f;color:#fff;border-radius:9px;padding:7px 12px;text-decoration:none;font-size:14px}.upd .updgo{background:#0b2a3f!important;color:#fff!important;border-radius:9px;padding:9px 16px!important;font-size:14px!important;font-weight:700}
+.upd button{border:0;background:none;font-size:18px;color:#0b2a3f;padding:2px 6px}
 
 .ck{display:flex;gap:10px;align-items:center;padding:8px 2px;font-size:15px;border-bottom:1px solid var(--line)}.ck input{width:22px;height:22px;accent-color:var(--acc)}
 .ba{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ba .slot{display:grid;gap:4px}.ba img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;cursor:pointer}.ba .e{aspect-ratio:4/3;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut)}
@@ -141,7 +142,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 <script src="vendor/mapbox-gl.js"></script>
 <script>window.mapboxgl||document.write('<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"><\/script>')</script></head><body>
 <div class="app" id="app">
-<div class="upd" id="upd" hidden><span>New version ready</span><a href="https://github.com/bombarules/80238Bubble/releases/tag/latest-apk" target="_blank" rel="noopener">Download</a><button id="updx" aria-label="Dismiss">&#10005;</button></div>
+<div class="upd" id="upd" hidden><span id="updt"></span><button class="updgo" id="updgo">Update</button><button id="updx" aria-label="Not now">&#10005;</button></div>
 <div class="mapwrap" id="mapwrap">
 <div id="mb" role="region" aria-label="Street map of the parks"></div>
 <svg id="osvg" role="img" aria-label="MCA district map of the parks" viewBox="0 0 520 900"></svg>
@@ -772,11 +773,15 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=17;
-/* The app is served under bombarules.github.io inside the APK, so that address answers from the phone itself. Ask GitHub directly. */
-function getVer(){const t=Date.now(),j=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(r.status));
- return j("https://raw.githubusercontent.com/bombarules/80238Bubble/main/version.json?t="+t).catch(()=>j("https://api.github.com/repos/bombarules/80238Bubble/contents/version.json?ref=main").then(x=>JSON.parse(atob(x.content.replace(/\s/g,""))))).catch(()=>null)}
-function checkUpdate(){if(!navigator.onLine||!window.fetch)return;getVer().then(v=>{if(!v||!(v.build>BUILD))return;let d=0;try{d=+localStorage.getItem("updSeen")||0}catch(e){}if(d>=v.build)return;const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}).catch(()=>{})}
+const BUILD=18;
+/* Same procedure as Park Universe: look at the newest GitHub release (so an update only shows once its APK exists) and download the APK directly. */
+const UREPO="bombarules/80238Bubble",isApp=()=>{try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}};
+const uGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},uSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function getRel(){return fetch("https://api.github.com/repos/"+UREPO+"/releases/latest",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(r=>{const m=/^b(\d+)$/.exec(r.tag_name||""),x=(r.assets||[]).find(q=>/\.apk$/i.test(q.name));if(!m||!x)throw new Error("no release");return{build:+m[1],url:x.browser_download_url}})}
+function goUpdate(url){toast("Downloading... open the file when it finishes, then tap Install.");location.href=url}
+function showUpdate(v){if(!v||!(v.build>BUILD)||uGet("updSkip",0)>=v.build)return;$("#updt").textContent="A newer 80238Bubble is ready (build "+v.build+").";$("#upd").hidden=false;
+ $("#updgo").onclick=()=>goUpdate(v.url);$("#updx").onclick=()=>{$("#upd").hidden=true;uSet("updSkip",v.build)}}
+function checkUpdate(){if(!isApp()||!navigator.onLine)return;showUpdate(uGet("updRel",null));if(Date.now()-uGet("updAt",0)<36e5)return;uSet("updAt",Date.now());getRel().then(v=>{uSet("updRel",v);showUpdate(v)}).catch(()=>uSet("updAt",0))}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 function sheetPx(){try{if(innerWidth>=800||$("#app").classList.contains("nosheet"))return 0;const r=$("#sheet").getBoundingClientRect();return Math.max(0,innerHeight-r.top)}catch(e){return 0}}
 function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=sheetPx()/innerHeight;if(innerWidth<800&&h<lim&&window.sheetSnap)window.sheetSnap(n)}catch(e){}}
@@ -805,10 +810,9 @@ function bigSheet(n){n=n||2;const lim=n===3?.85:.55;try{const h=sheetPx()/innerH
 (async function(){
  await loadStore();applyTheme();initStaff();S.cat="all";try{PUL=JSON.parse(localStorage.getItem("pul1")||"{}")||{}}catch(e){}
  try{const o=JSON.parse(localStorage.getItem("pins_ll2")||"{}");P.forEach((p,i)=>{if(o[p[0]]&&!get("ll:"+SL[i]))putQ("ll:"+SL[i],o[p[0]])});localStorage.removeItem("pins_ll2")}catch(e){}
- ACT.updchk=()=>{const st=$("#updst");if(!navigator.onLine){st.textContent="Offline. Connect to check.";return}st.textContent="Checking...";
-  getVer().then(v=>{if(!v){st.textContent="Could not check. Try again.";return}
-   if(v.build>BUILD){st.innerHTML='Build '+v.build+' is ready (you have '+BUILD+'). <a href="https://github.com/bombarules/80238Bubble/releases/tag/latest-apk" target="_blank" rel="noopener"><b>Download</b></a>';const u=$("#upd");u.hidden=false;$("#updx").onclick=()=>{u.hidden=true;try{localStorage.setItem("updSeen",v.build)}catch(e){}}}
-   else st.textContent="You're up to date (build "+BUILD+")."}).catch(()=>{st.textContent="Could not check. Try again."})};
+ ACT.updchk=()=>{const st=$("#updst");if(!navigator.onLine){st.textContent="Offline. Connect to check.";return}
+  if(!isApp()){st.textContent="Updates are for the phone app. This web page is always the newest.";return}st.textContent="Checking...";uSet("updSkip",0);
+  getRel().then(v=>{uSet("updRel",v);uSet("updAt",Date.now());if(v.build>BUILD){st.textContent="Build "+v.build+" is ready (you have "+BUILD+"). Tap Update.";showUpdate(v)}else st.textContent="You have the newest version (build "+BUILD+")."}).catch(()=>{st.textContent="Couldn't check for updates. Try again later."})};
  MAPX.init();checkUpdate();
  $("#ed").hidden=!S.staff;
  try{const r=await fetch("pins.json",{cache:"no-store"});if(r.ok)PINS=await r.json()||{}}catch(e){}
