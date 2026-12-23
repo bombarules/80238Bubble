@@ -300,14 +300,14 @@ function ll(i){const k=R["ll:"+SL[i]],r=k&&k.v,u=PUL[SL[i]];if(u&&(!r||!isFinite
 /* ===== map: Mapbox (online) + MCA district map drawn from vectors (works offline) ===== */
 const TOKEN="pk.eyJ1IjoiYm9tYmFydWxlcyIsImEiOiJjbXZvZzRjdTEwdG1qMnlxNDAxdWdqZ2U2In0.8u-9Ntnu7OCGUEVccIx6Qw";
 const STD="mapbox://styles/mapbox/standard",STR="mapbox://styles/mapbox/streets-v12",SAT="mapbox://styles/mapbox/satellite-streets-v12";
-const MAPEV={pick:it=>{},tap:l=>{},moved:(it,l)=>{}};
+const MAPEV={hit:(x,y)=>false,pick:it=>{},tap:l=>{},moved:(it,l)=>{}};
 let ITEMS=[];
 function mkEl(it){
  const e=document.createElement("div");e.dataset.id=it.id;
  e.className="mk"+(it.lg?" lg":"")+(it.kind==="t"?" pt":"")+(it.issue?" iss":"")+(S.sel===it.i&&it.kind==="p"?" sel":"");
  e.style.setProperty("--c",it.color);
  e.innerHTML="<i>"+(it.kind==="t"?esc(it.letter):"")+"</i><b></b>";e.querySelector("b").textContent=it.label;
- e.addEventListener("click",ev=>{ev.stopPropagation();MAPEV.pick(it)});return e}
+ e.addEventListener("click",ev=>{ev.stopPropagation();if(!MAPEV.hit(ev.clientX,ev.clientY))MAPEV.pick(it)});return e}
 const MB={map:null,mk:[],els:{},ready:false,user:null,
  init(){
   if(!window.mapboxgl)return false;
@@ -316,7 +316,7 @@ const MB={map:null,mk:[],els:{},ready:false,user:null,
    this.map.on("load",()=>{this.ready=true;this.draw();this.fit(0);this.rline(this._rl||[])});
    this.map.on("style.load",()=>{if(this.ready)setTimeout(()=>this.rline(this._rl||[]),50)});
    this.map.on("zoom",()=>this.zc());
-   this.map.on("click",e=>MAPEV.tap([+e.lngLat.lng.toFixed(6),+e.lngLat.lat.toFixed(6)]));
+   this.map.on("click",e=>{const o=e.originalEvent;if(o&&!S.addPt&&MAPEV.hit(o.clientX,o.clientY))return;MAPEV.tap([+e.lngLat.lng.toFixed(6),+e.lngLat.lat.toFixed(6)])});
    this.map.on("error",e=>{const m=String((e&&e.error&&(e.error.message||e.error.status))||"");if(/401|403|token|Unauthorized|Forbidden/i.test(m))mapNote("Online map blocked. Showing the MCA map. (Check the Mapbox token's allowed URLs.)",true)});
    if(window.ResizeObserver)new ResizeObserver(()=>this.map&&this.map.resize()).observe($("#mapwrap"));
    return true}catch(e){return false}},
@@ -377,7 +377,7 @@ const SV={svg:null,gp:null,vb:{x:0,y:60,w:520,h:900},els:{},ptr:{},me:null,
   this.vb.x-=dx*this.k;this.vb.y-=dy*this.k;this.apply()},
  up(e){const p=this.ptr[e.pointerId];delete this.ptr[e.pointerId];if(Object.keys(this.ptr).length<2){this.pinch=false}if(!p)return;
   if(p.drag){const l=xyToLL(p.drag.x,p.drag.y);MAPEV.moved(p.g._it,[+l[0].toFixed(6),+l[1].toFixed(6)]);return}
-  if(!p.moved&&e.type==="pointerup"){if(p.g)MAPEV.pick(p.g._it);else{const q=this.pt(e),l=xyToLL(q.x,q.y);MAPEV.tap([+l[0].toFixed(6),+l[1].toFixed(6)])}}},
+  if(!p.moved&&e.type==="pointerup"){if(!S.addPt&&MAPEV.hit(e.clientX,e.clientY)){}else if(p.g)MAPEV.pick(p.g._it);else{const q=this.pt(e),l=xyToLL(q.x,q.y);MAPEV.tap([+l[0].toFixed(6),+l[1].toFixed(6)])}}},
  zoomAt(f,p){const v=this.vb,nw=Math.max(60,Math.min(1100,v.w/f)),r=nw/v.w;v.x=p.x-(p.x-v.x)*r;v.y=p.y-(p.y-v.y)*r;v.w=nw;v.h*=r;this.apply()},
  fly(l,z){const xy=llToXY(l),s=this.svg,asp=(s.clientHeight||1)/(s.clientWidth||1),w=Math.min(this.vb.w,z>=16?150:260);this.vb={w,h:w*asp,x:xy[0]-w/2,y:xy[1]-w*asp/2+(sheetPx()/2)*(w*asp/(s.clientHeight||1))};this.apply()},
  fit(){if(!ITEMS.length)return;const s=this.svg,asp=(s.clientHeight||1)/(s.clientWidth||1);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -740,7 +740,13 @@ const FORM={
  ptnew(f){const o=fd(f);S.addPt={ty:o.ty,name:o.name};closeModal();$("#hint").textContent="Tap the map where the "+PTT[o.ty][0].toLowerCase()+" goes.";$("#hint").hidden=false}
 };
 /* ===== map events ===== */
-MAPEV.pick=it=>{if(it.kind==="p"){pickPark(it.i,false);return}
+/* A fingertip is much bigger than a dot: take the nearest dot within 28px. If several sit on top of each other, ask which one. */
+MAPEV.hit=(x,y)=>{const c=[];ITEMS.forEach(it=>{for(const A of [$("#osvg").getClientRects().length&&getComputedStyle($("#osvg")).visibility!=="hidden"&&MAPX.mode==="mca"?SV:MB]){const e=A.els[it.id];if(!e)continue;const r=(e.querySelector("i,circle")||e).getBoundingClientRect();if(!r.width)continue;const d=Math.hypot(r.left+r.width/2-x,r.top+r.height/2-y);if(d<=28)c.push({it,d});break}});
+ if(!c.length)return false;c.sort((a,b)=>a.d-b.d);const n=c.filter(q=>q.d<=c[0].d+9).slice(0,8);
+ if(n.length===1||S.edit){MAPEV.pick(c[0].it);return true}
+ modal('<b style="font-size:17px">Which one?</b><div style="display:grid;gap:8px;margin-top:10px">'+n.map(q=>'<button class="btn" style="text-align:left;display:flex;align-items:center;gap:10px;padding:12px" data-act="mpick" data-id="'+esc(q.it.id)+'"><i style="flex:none;width:14px;height:14px;border-radius:50%;background:'+q.it.color+'"></i>'+esc(q.it.label)+'</button>').join("")+'<button class="btn" data-act="mclose">Close</button></div>');return true};
+ACT.mpick=a=>{const it=ITEMS.find(q=>q.id===a.dataset.id);closeModal();if(it)MAPEV.pick(it)};
+MAPEV.pick=it=>{if(it.kind==="p"){if(S.edit)pickPark(it.i,false);else{S.sel=it.i;MAPX.sel();MAPX.fly(ll(it.i),16);openP(it.i,"info")}return}
  const t=it.pt,ty=PTT[t.ty]||PTT.other;modal('<b>'+esc(t.name||ty[0])+'</b><p class="mut">'+esc(ty[0])+'</p><div class="btns">'+(S.staff?'<button class="d" data-act="ptdel" data-id="'+t.id+'">Delete point</button>':'')+'<button data-act="mclose">Close</button></div>')};
 MAPEV.tap=l=>{if(S.addPt){const id=uid();put("pt:"+id,{id,ty:S.addPt.ty,name:S.addPt.name,ll:l});S.addPt=null;$("#hint").textContent="Edit mode: drag a pin to move it. Use + to add a pool or mailbox point.";toast("Point added")}};
 async function puSavePin(i,l){const n=P[i][0],id="fix-"+n.toLowerCase().replace(/[^a-z0-9]+/g,"-"),lng=+(+l[0]).toFixed(7),lat=+(+l[1]).toFixed(7);
@@ -773,7 +779,7 @@ function geocodeAll(){if(!navigator.onLine||!window.fetch)return;const q=[];P.fo
  function next(){if(k>=q.length){if(ch){try{localStorage.setItem("geo1",JSON.stringify(GEO))}catch(e){}refresh()}return}const i=q[k++];
   fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(P[i][5])+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];if(f&&f.geometry){const c=f.geometry.coordinates;if(dkm(c,xyToLL(P[i][1],P[i][2]))<4){GEO[P[i][0]]=c;ch++}}}).catch(()=>{}).then(next)}
  for(let w=0;w<4&&w<q.length;w++)next()}
-const BUILD=21;
+const BUILD=22;
 /* Same procedure as Park Universe: look at the newest GitHub release (so an update only shows once its APK exists) and download the APK directly. */
 const UREPO="bombarules/80238Bubble",isApp=()=>{try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}};
 const uGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},uSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
