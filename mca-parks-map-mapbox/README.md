@@ -1,4 +1,4 @@
-# Central Park MCA Parks Map (Mapbox)
+# Park Facilities Map (Mapbox)
 
 One file, `index.html`. Real Mapbox map with street and satellite views, a pin for each of the 72 parks, the park list, and a snow removal page for each park.
 

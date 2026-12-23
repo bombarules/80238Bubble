@@ -1,9 +1,9 @@
-# 80238Bubble (Central Park MCA parks app)
+# 80238Bubble (Park Facilities app)
 
 One web page (`index.html`) that also builds into an Android app.
 
 ## What is inside
-- **Map**: street, 3D buildings and satellite (Mapbox, from the ParkUniverse setup, needs internet) plus the MCA district map drawn in vectors, which works offline. The Mapbox code is stored in `vendor/`, so the page does not depend on a download.
+- **Map**: street, 3D buildings and satellite (Mapbox, from the ParkUniverse setup, needs internet) plus the Park Facilities district map drawn in vectors, which works offline. The Mapbox code is stored in `vendor/`, so the page does not depend on a download.
 - **79 places**: the 72 parks plus the 7 pools from ParkUniverse. Pools get their own filter chip and layer toggle, and every tab a park has.
 - **Parks**: search, type and amenity filters, saved parks, near me.
 - **Each park**: details, neighbor happiness rating, report a problem with a photo, snow page.
